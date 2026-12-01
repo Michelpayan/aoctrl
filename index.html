@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- ============================================================
+       REPLACE: page title, description and keywords (used by search
+       engines and link previews).
+       ============================================================ -->
+  <title>Paper Title: A Short and Catchy Subtitle</title>
+  <meta name="description" content="Project page for the paper 'Paper Title'. Replace with a one-sentence summary.">
+  <meta name="keywords" content="keyword1, keyword2, keyword3">
+
+  <!-- Open Graph (link previews). REPLACE the image with a 1200x630 thumbnail. -->
+  <meta property="og:title" content="Paper Title">
+  <meta property="og:description" content="One-sentence summary of the paper.">
+  <meta property="og:image" content="./static/images/og-image.png">
+
+  <!-- Fonts: Noto Sans (body) + Google Sans fallback stack -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Noto+Sans+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <!-- Bulma CSS -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@0.9.4/css/bulma.min.css">
+  <!-- FontAwesome icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <!-- Academicons (provides the arXiv icon) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/academicons@1.9.4/css/academicons.min.css">
+  <!-- KaTeX: renders \( inline \) and \[ display \] math -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+          onload="renderMathInElement(document.body, {delimiters: [
+            {left: '\\[', right: '\\]', display: true},
+            {left: '\\(', right: '\\)', display: false}
+          ]});"></script>
+
+  <!-- Apply the saved theme before the page paints (avoids a white flash).
+       Default is dark; change 'dark' to 'light' below to flip the default. -->
+  <script>
+    (function () {
+      var theme = 'dark';
+      try { theme = localStorage.getItem('theme') || theme; } catch (e) {}
+      document.documentElement.setAttribute('data-theme', theme);
+    })();
+  </script>
+
+  <style>
+    /* ---------- Theme tokens ----------
+       Dark is the default (set on <html data-theme="dark">).
+       Edit these values to change the color scheme. */
+    :root {
+      --nav-offset: 1.5rem;
+      /* Light theme */
+      --bg: #ffffff;
+      --text: #363636;
+      --heading: #222222;
+      --muted: #6b6b6b;
+      --accent: #3273dc;
+      --shade: #f5f6f8;
+      --border: #e4e6eb;
+      --code-bg: #f7f7f9;
+      --code-text: #c7254e;
+      --btn-bg: #363636;
+      --btn-hover: #222222;
+      --btn-text: #ffffff;
+      --media-bg: #000000;
+      color-scheme: light;
+    }
+    :root[data-theme="dark"] {
+      --bg: #0f1115;
+      --text: #d4d7dd;
+      --heading: #f1f3f5;
+      --muted: #9aa0a8;
+      --accent: #6ea8fe;
+      --shade: #181b21;
+      --border: #2a2e36;
+      --code-bg: #15181d;
+      --code-text: #f78c9c;
+      --btn-bg: #262a32;
+      --btn-hover: #333842;
+      --btn-text: #f1f3f5;
+      --media-bg: #050608;
+      color-scheme: dark;
+    }
+
+    html { scroll-behavior: smooth; background-color: var(--bg); }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+    body {
+      font-family: 'Noto Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      line-height: 1.65;
+      transition: background-color .2s ease, color .2s ease;
+    }
+
+    /* ---------- Bulma overrides so components follow the theme ---------- */
+    a { color: var(--accent); }
+    a:hover { color: var(--heading); }
+    .title, .subtitle, strong, .content strong,
+    .content h1, .content h2, .content h3, .content h4 { color: var(--heading); }
+    .content { color: var(--text); }
+    .content code, code { background: var(--code-bg); color: var(--code-text); }
+    .hero { background-color: var(--bg); }
+    .button.is-light {
+      background-color: var(--shade);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .button.is-light:hover { background-color: var(--border); color: var(--heading); }
+
+    /* Theme toggle (top-right corner) */
+    .theme-toggle {
+      position: fixed;
+      top: 1rem;
+      right: 1rem;
+      z-index: 30;
+      width: 2.5rem;
+      height: 2.5rem;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--shade);
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .theme-toggle:hover { color: var(--accent); }
+    .theme-toggle .icon-sun { display: none; }
+    :root[data-theme="dark"] .theme-toggle .icon-sun { display: inline; }
+    :root[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
+
+    /* ---------- Hero / header ---------- */
+    .hero .publication-title {
+      font-family: 'Noto Sans', sans-serif;
+      font-weight: 700;
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+    }
+    .publication-venue {
+      color: var(--muted);
+      font-weight: 500;
+      margin-top: -0.5rem;
+      margin-bottom: 1rem;
+    }
+    .publication-authors {
+      font-size: 1.15rem;
+      margin-bottom: 0.35rem;
+    }
+    .publication-authors a { color: var(--accent); }
+    .publication-authors a:hover { text-decoration: underline; }
+    .author-block { display: inline-block; margin: 0 0.35rem; }
+    .affiliations { color: var(--muted); font-size: 1rem; }
+    .affiliations .author-block { margin: 0 0.6rem; }
+    .eq-note { color: var(--muted); font-size: 0.85rem; margin-top: 0.25rem; }
+
+    .publication-links { margin-top: 1.25rem; }
+    .publication-links .button {
+      margin: 0.25rem;
+      font-weight: 500;
+    }
+    .publication-links .button.is-dark {
+      background-color: var(--btn-bg);
+      border: 1px solid var(--border);
+      color: var(--btn-text);
+    }
+    .publication-links .button.is-dark:hover { background-color: var(--btn-hover); }
+
+    /* ---------- Layout ---------- */
+    .page-body { padding-top: 1rem; padding-bottom: 4rem; }
+
+    /* Sidebar (sticky, scrollspy) */
+    .sidebar-col { align-self: stretch; }
+    .sidebar {
+      position: sticky;
+      top: var(--nav-offset);
+      padding-right: 1rem;
+    }
+    .sidebar .menu-label {
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+    .sidebar .menu-list a {
+      color: var(--muted);
+      border-left: 3px solid transparent;
+      border-radius: 0 4px 4px 0;
+      padding: 0.45em 0.85em;
+      transition: color .15s ease, border-color .15s ease, background-color .15s ease;
+    }
+    .sidebar .menu-list a:hover {
+      background-color: var(--shade);
+      color: var(--text);
+    }
+    .sidebar .menu-list a.is-active {
+      background-color: var(--shade);
+      color: var(--accent);
+      border-left-color: var(--accent);
+      font-weight: 600;
+    }
+    .sidebar .menu-list a .icon { margin-right: 0.35rem; }
+
+    /* Nested subtopics */
+    .sidebar .menu-list li ul {
+      margin: 0.15em 0 0.35em 0.9em;
+      padding-left: 0.4em;
+      border-left: 1px solid var(--border);
+    }
+    .sidebar .menu-list li ul a {
+      font-size: 0.84rem;
+      padding: 0.3em 0.7em;
+      line-height: 1.35;
+    }
+    /* Parent of the active subtopic: highlighted text, no background */
+    .sidebar .menu-list a.is-parent-active {
+      color: var(--accent);
+    }
+    .sidebar .back-to-top {
+      display: inline-block;
+      margin-top: 1rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    /* Content sections */
+    .content-section {
+      padding: 1.5rem 0 2.5rem;
+      border-bottom: 1px solid var(--border);
+      scroll-margin-top: var(--nav-offset);
+    }
+    .content-section:last-child { border-bottom: none; }
+    .section-title {
+      font-weight: 700;
+      font-size: 1.75rem;
+      margin-bottom: 1.25rem !important;
+    }
+    .subsection-title {
+      font-weight: 600;
+      font-size: 1.25rem;
+      margin: 1.75rem 0 0.75rem;
+    }
+    .content p { text-align: justify; hyphens: auto; }
+    .content .subsubsection-title {
+      font-weight: 600;
+      font-size: 1.08rem;
+      margin: 1.5rem 0 0.6rem;
+      padding-left: 0.65rem;
+      border-left: 3px solid var(--accent);
+      scroll-margin-top: var(--nav-offset);
+    }
+    .content .subsection-title { scroll-margin-top: var(--nav-offset); }
+    .content .minor-title {
+      font-weight: 600;
+      font-size: 0.98rem;
+      color: var(--heading);
+      margin: 1.25rem 0 0.5rem;
+    }
+    .content .equation {
+      overflow-x: auto;
+      overflow-y: hidden;
+      margin: 0.5rem 0 1rem;
+    }
+    .nowrap { white-space: nowrap; }
+
+    /* Methodology videos: full width, native aspect ratio (no cropping).
+       White background because the plots are on white. */
+    .method-video {
+      width: 100%;
+      display: block;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+    }
+
+    /* Parameter tables (themed) */
+    .param-table {
+      background: transparent;
+      color: var(--text);
+      font-size: 0.92rem;
+      margin: 0.75rem 0 1.5rem !important;
+    }
+    .param-table th, .param-table td {
+      border-color: var(--border) !important;
+      color: var(--text);
+      padding: 0.45em 0.75em;
+    }
+    .param-table thead th {
+      color: var(--heading) !important;
+      background: var(--shade);
+      font-weight: 600;
+    }
+    .param-table td:first-child { color: var(--muted); width: 50%; }
+    /* Metrics table: 3 columns, metric name emphasized */
+    .metric-table td:first-child { width: 18%; color: var(--heading); font-weight: 600; }
+    .metric-table td:nth-child(2) { width: 37%; color: var(--muted); }
+    /* Diagnostic row: set apart from the scalar metrics */
+    .metric-table .diagnostic-row td { border-top: 2px dashed var(--border) !important; }
+    .diag-tag {
+      display: inline-block;
+      margin-top: 0.2em;
+      font-size: 0.68rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      border-radius: 4px;
+      padding: 0 0.35em;
+    }
+
+    /* Placeholder markers: remove once the real values are filled in */
+    .tbd {
+      background: #ffe08a;
+      color: #4a3b00;
+      border-radius: 4px;
+      padding: 0 0.35em;
+      font-size: 0.85em;
+      font-weight: 600;
+    }
+    .verify {
+      border: 1px solid #ffe08a;
+      color: #e0b400;
+      border-radius: 4px;
+      padding: 0 0.3em;
+      font-size: 0.72em;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-left: 0.3em;
+    }
+
+    /* Teaser */
+    .teaser-video {
+      width: 100%;
+      border-radius: 10px;
+      background: var(--media-bg);
+      display: block;
+    }
+    .teaser-caption {
+      text-align: center;
+      color: var(--muted);
+      margin-top: 0.75rem;
+    }
+
+    /* Abstract box */
+    .abstract-box {
+      background: var(--shade);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.5rem 1.75rem;
+    }
+    .abstract-box p:last-child { margin-bottom: 0; }
+
+    /* Figures */
+    .figure-img {
+      width: 100%;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .figure-caption {
+      font-size: 0.92rem;
+      color: var(--muted);
+      margin-top: 0.5rem;
+    }
+
+    /* Video grids */
+    .video-grid .column { display: flex; flex-direction: column; }
+    .video-grid video {
+      width: 100%;
+      border-radius: 8px;
+      background: var(--media-bg);
+      display: block;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+    }
+    .video-grid .video-label {
+      text-align: center;
+      font-weight: 500;
+      font-size: 0.92rem;
+      margin-top: 0.45rem;
+    }
+
+    /* BibTeX */
+    .bibtex-wrapper { position: relative; }
+    .bibtex-wrapper pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.25rem 1.25rem;
+      padding-top: 2.75rem;
+      font-family: 'Noto Sans Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.85rem;
+      line-height: 1.55;
+      white-space: pre;
+      overflow-x: auto;
+      color: var(--text);
+    }
+    .copy-btn {
+      position: absolute;
+      top: 0.6rem;
+      right: 0.6rem;
+      z-index: 1;
+    }
+
+    /* Footer */
+    .footer {
+      background: var(--shade);
+      padding: 2rem 1.5rem;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .footer a { color: var(--accent); }
+
+    @media screen and (max-width: 768px) {
+      .publication-authors { font-size: 1rem; }
+      .section-title { font-size: 1.5rem; }
+      .abstract-box { padding: 1.1rem 1.15rem; }
+      .content p { text-align: left; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Dark / light mode toggle -->
+  <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle dark mode">
+    <i class="fas fa-moon icon-moon"></i>
+    <i class="fas fa-sun icon-sun"></i>
+  </button>
+
+  <!-- =================================================================
+       HEADER / HERO
+       ================================================================= -->
+  <section class="hero" id="top">
+    <div class="hero-body">
+      <div class="container is-max-desktop has-text-centered">
+
+        <!-- REPLACE: paper title -->
+        <h1 class="title is-1 publication-title">Paper Title: A Short and Catchy Subtitle</h1>
+
+        <!-- REPLACE: venue (or delete this line) -->
+        <p class="publication-venue">Conference Name 2026</p>
+
+        <!-- REPLACE: authors. Add/remove <span class="author-block"> entries.
+             The <sup> numbers map to the affiliations below. -->
+        <div class="publication-authors">
+          <span class="author-block"><a href="https://example.com/author1" target="_blank" rel="noopener">First Author</a><sup>1*</sup>,</span>
+          <span class="author-block"><a href="https://example.com/author2" target="_blank" rel="noopener">Second Author</a><sup>1*</sup>,</span>
+          <span class="author-block"><a href="https://example.com/author3" target="_blank" rel="noopener">Third Author</a><sup>2</sup>,</span>
+          <span class="author-block"><a href="https://example.com/author4" target="_blank" rel="noopener">Fourth Author</a><sup>1,2</sup></span>
+        </div>
+
+        <!-- REPLACE: affiliations -->
+        <div class="affiliations">
+          <span class="author-block"><sup>1</sup>University / Institute One</span>
+          <span class="author-block"><sup>2</sup>University / Institute Two</span>
+        </div>
+        <p class="eq-note"><sup>*</sup>Equal contribution</p>
+
+        <!-- REPLACE: link hrefs for Paper (PDF), Code (GitHub) and arXiv -->
+        <div class="publication-links">
+          <a href="./static/pdfs/paper.pdf" target="_blank" rel="noopener" class="button is-dark is-rounded">
+            <span class="icon"><i class="fas fa-file-pdf"></i></span>
+            <span>Paper</span>
+          </a>
+          <a href="https://github.com/your-username/your-repo" target="_blank" rel="noopener" class="button is-dark is-rounded">
+            <span class="icon"><i class="fab fa-github"></i></span>
+            <span>Code</span>
+          </a>
+          <a href="https://arxiv.org/abs/0000.00000" target="_blank" rel="noopener" class="button is-dark is-rounded">
+            <span class="icon"><i class="ai ai-arxiv"></i></span>
+            <span>arXiv</span>
+          </a>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- =================================================================
+       MAIN TWO-COLUMN LAYOUT
+       ================================================================= -->
+  <div class="container page-body">
+    <div class="columns is-variable is-6 mx-0">
+
+      <!-- ---------- LEFT: sticky sidebar (hidden on mobile) ---------- -->
+      <div class="column is-3 sidebar-col is-hidden-mobile">
+        <aside class="menu sidebar" aria-label="Section navigation">
+          <p class="menu-label">Contents</p>
+          <!-- If you add/rename a section, add a matching link here.
+               The href must equal the section's id. -->
+          <ul class="menu-list" id="sidebar-nav">
+            <li><a href="#teaser"><span class="icon is-small"><i class="fas fa-play-circle"></i></span>Overview</a></li>
+            <li><a href="#abstract"><span class="icon is-small"><i class="fas fa-align-left"></i></span>Abstract</a></li>
+            <li>
+              <a href="#method"><span class="icon is-small"><i class="fas fa-diagram-project"></i></span>Methodology</a>
+              <!-- Methodology subtopics: hrefs must match the heading ids in the section -->
+              <ul>
+                <li>
+                  <a href="#ao-environment" title="Adaptive Optics Simulation Environment">Simulation Environment</a>
+                  <ul>
+                    <li><a href="#ao-turbulence" title="Atmospheric Turbulence Model">Atmospheric Turbulence</a></li>
+                    <li><a href="#ao-dm" title="Deformable Mirror Model">Deformable Mirror</a></li>
+                    <li><a href="#ao-wfs" title="Wavefront Sensor Model">Wavefront Sensor</a></li>
+                  </ul>
+                </li>
+              </ul>
+            </li>
+            <li><a href="#results"><span class="icon is-small"><i class="fas fa-chart-line"></i></span>Results</a></li>
+            <li><a href="#bibtex"><span class="icon is-small"><i class="fas fa-quote-right"></i></span>BibTeX</a></li>
+          </ul>
+          <a href="#top" class="back-to-top"><i class="fas fa-arrow-up"></i>&nbsp; Back to top</a>
+        </aside>
+      </div>
+
+      <!-- ---------- RIGHT: main content ---------- -->
+      <main class="column is-9">
+
+        <!-- ===================== TEASER ===================== -->
+        <section class="content-section" id="teaser">
+          <!-- REPLACE: teaser video path (and optional poster image) -->
+          <video class="teaser-video" autoplay loop muted playsinline controls preload="metadata"
+                 poster="./static/images/teaser/teaser-poster.jpg">
+            <source src="./static/videos/teaser/teaser.mp4" type="video/mp4">
+            Your browser does not support the video tag.
+          </video>
+          <!-- REPLACE: teaser caption -->
+          <p class="teaser-caption">
+            <strong>Method Name</strong> does something remarkable. Replace this caption with a one-line description of the teaser.
+          </p>
+        </section>
+
+        <!-- ===================== ABSTRACT ===================== -->
+        <section class="content-section" id="abstract">
+          <h2 class="title section-title">Abstract</h2>
+          <!-- REPLACE: abstract paragraphs -->
+          <div class="abstract-box content">
+            <p>
+              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Replace this paragraph with the
+              first part of your abstract: state the problem, why it matters, and what is missing from
+              prior work. Keep it close to the version in the paper.
+            </p>
+            <p>
+              Describe your approach in a few sentences: the key idea, what makes it different, and the
+              main components. Finish with the headline results, e.g. "our method outperforms prior work
+              by X% on benchmark Y while running Z&times; faster."
+            </p>
+          </div>
+        </section>
+
+        <!-- ===================== METHODOLOGY ===================== -->
+        <section class="content-section" id="method">
+          <h2 class="title section-title">Methodology</h2>
+          <!-- ============================================================
+               Values shown as a yellow "TBD" tag are placeholders: replace
+               each <span class="tbd">…</span> with the value from your paper.
+               Values marked "verify" were inferred from the video file names.
+               ============================================================ -->
+          <div class="content">
+
+            <!-- ---------- Adaptive Optics Simulation Environment ---------- -->
+            <h3 class="subsection-title" id="ao-environment">Adaptive Optics Simulation Environment</h3>
+            <p>
+              All experiments run in a closed-loop, end-to-end adaptive optics (AO) simulation. At every
+              time step, a turbulent wavefront enters the telescope pupil, is partially corrected by the
+              deformable mirror (DM), and the residual is measured by the wavefront sensor (WFS). The
+              measurement is turned into a new DM command, which is applied after the loop latency. The
+              quantity being corrected is the residual phase
+              <em>&phi;</em><sub>res</sub> = <em>&phi;</em><sub>atm</sub> &minus; <em>&phi;</em><sub>DM</sub>.
+            </p>
+
+            <!-- REPLACE: overview figure of the AO loop (or swap for a <video>) -->
+            <figure class="has-text-centered my-5">
+              <img class="figure-img" src="./static/images/method/method-overview.png" alt="Diagram of the closed AO loop: turbulence, deformable mirror, wavefront sensor and controller">
+              <figcaption class="figure-caption">
+                <strong>Figure 1.</strong> The simulated AO loop: atmospheric phase screens, deformable mirror,
+                wavefront sensor and controller.
+              </figcaption>
+            </figure>
+
+            <p>
+              The pupil is sampled on a square grid of <em>N</em>&times;<em>N</em> pixels. The loop runs at a fixed
+              frame rate, with a delay of a whole number of frames between measurement and correction.
+              Performance is reported as the residual wavefront error (nm RMS) and the Strehl ratio in the
+              science band.
+            </p>
+
+            <div class="table-container">
+              <table class="table param-table is-fullwidth">
+                <thead><tr><th>Parameter</th><th>Value</th></tr></thead>
+                <tbody>
+                  <!-- REPLACE values -->
+                  <tr><td>Simulation framework</td><td>OOPAO <span class="verify">verify</span></td></tr>
+                  <tr><td>Telescope diameter <em>D</em></td><td><span class="tbd">TBD</span> m</td></tr>
+                  <tr><td>Central obstruction</td><td><span class="tbd">TBD</span> %</td></tr>
+                  <tr><td>Pupil sampling</td><td>60 &times; 60 px</td></tr>
+                  <tr><td>Loop frequency</td><td><span class="tbd">TBD</span> Hz</td></tr>
+                  <tr><td>Loop delay</td><td><span class="tbd">TBD</span> frames</td></tr>
+                  <tr><td>Science wavelength</td><td><span class="tbd">TBD</span> nm</td></tr>
+                  <tr><td>Episode length</td><td><span class="tbd">TBD</span> steps</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- ---------- Atmospheric Turbulence Model ---------- -->
+            <h4 class="subsubsection-title" id="ao-turbulence">Atmospheric Turbulence Model</h4>
+            <p>
+              Turbulence is generated as phase screens with Kolmogorov / von K&aacute;rm&aacute;n statistics. The
+              Fried parameter <em>r</em><sub>0</sub> sets their strength, and the outer scale
+              <em>L</em><sub>0</sub> limits the power at low spatial frequencies. The screens move across the
+              pupil under the frozen-flow (Taylor) hypothesis, at the wind speed and direction of each layer.
+            </p>
+
+            <!-- Modal representation -->
+            <h5 class="minor-title">Modal representation of the phase</h5>
+            <p>
+              The atmospheric phase over the pupil can be written in different mathematical bases, such as
+              Zernike polynomials or Karhunen&ndash;Lo&egrave;ve (KL) modes. Zernike polynomials are defined
+              over the circular telescope pupil, but under turbulence their coefficients are statistically
+              correlated. KL modes are built from the turbulence covariance itself, so their coefficients are
+              uncorrelated and the modes are ordered by the phase variance they capture. For any
+              <em>N</em>, the first <em>N</em> KL modes give the lowest expected residual of any
+              <em>N</em>-mode basis. KL modes can also be computed inside the set of shapes the DM can
+              produce, which builds the system's characteristics and limits into the basis. We use KL
+              representations to study how the choice of basis and the number of modes affect the residual
+              reconstruction error. With <em>N</em> modes, the phase is approximated as
+            </p>
+            <div class="equation">
+              \[
+                \phi(x,y,t) \;\approx\; \sum_{i=1}^{N} a_i(t)\, \mathrm{KL}_i(x,y),
+              \]
+            </div>
+            <p>
+              where the <span class="nowrap">\(\mathrm{KL}_i(x,y)\)</span> are fixed spatial modes and the
+              <span class="nowrap">\(a_i(t)\)</span> are their time-varying coefficients. The approximation
+              becomes exact as <em>N</em> reaches the size of the full basis. Because space and time are
+              separated, this representation lets us study turbulence through two complementary aspects:
+            </p>
+            <ol>
+              <li>
+                <strong>Spatial representation:</strong> how KL modes add up to rebuild the atmospheric
+                phase as <em>N</em> increases, and how quickly the residual RMS falls.
+              </li>
+              <li>
+                <strong>Temporal representation:</strong> how the coefficients \(a_i(t)\) change over time,
+                which describes the dynamics of the turbulence. Under frozen flow, low-order modes change
+                slowly and high-order modes change faster.
+              </li>
+            </ol>
+            <p>
+              The four videos below illustrate the spatial aspect on the same frozen phase screen. Each
+              coefficient is obtained by projecting the known phase onto the basis (an oracle
+              reconstruction, with no wavefront sensor involved). The top row of each video shows the
+              original phase, the reconstruction from the first <em>N</em> modes, the mode just added, and
+              the residual. The bottom plot shows the residual RMS against <em>N</em>.
+            </p>
+
+            <!-- Circular-pupil KL basis: at1, at2 -->
+            <h5 class="minor-title">Circular-pupil KL basis</h5>
+            <p>
+              This basis is derived from turbulence statistics over the circular pupil alone, with no
+              reference to any DM. It describes the atmosphere itself, so in principle it has as many
+              modes as the pupil sampling allows.
+            </p>
+
+            <!-- REPLACE: video path / caption (at1) -->
+            <figure class="my-5">
+              <video class="method-video" autoplay loop muted playsinline controls preload="metadata">
+                <source src="./static/videos/method/atmospheric_turbulence/at1_pupil_kl_60x60.mp4" type="video/mp4">
+              </video>
+              <figcaption class="figure-caption">
+                <strong>Figure 2.</strong> Circular-pupil KL basis, 250 modes. The residual falls to
+                92.1&nbsp;nm RMS.
+              </figcaption>
+            </figure>
+
+            <!-- REPLACE: video path / caption (at2) -->
+            <figure class="my-5">
+              <video class="method-video" autoplay loop muted playsinline controls preload="metadata">
+                <source src="./static/videos/method/atmospheric_turbulence/at2_pupil_kl_reconstruction.mp4" type="video/mp4">
+              </video>
+              <figcaption class="figure-caption">
+                <strong>Figure 3.</strong> Circular-pupil KL basis, 1000 modes. Compared with Figure 2, four
+                times as many modes lower the residual from 92.1 to 52.2&nbsp;nm RMS. The added modes carry
+                finer spatial detail, each holding less variance than the one before, so the gain per mode
+                shrinks as <em>N</em> grows.
+              </figcaption>
+            </figure>
+
+            <!-- System-calibrated KL basis: at3, at4 -->
+            <h5 class="minor-title">System-calibrated KL basis</h5>
+            <p>
+              This basis is computed inside the space spanned by the DM's calibrated influence functions,
+              so every mode is a shape the mirror can actually produce. The number of modes is therefore
+              capped by the number of actuators that act on the pupil. The DM's controllable spatial
+              subspace sets an upper limit on what the AO system can correct, whatever the controller.
+            </p>
+
+            <!-- REPLACE: video path / caption (at3: 10x10 DM, 96 modes).
+                 NOTE: the file named "at4_..." contains the 96-mode / DM-space
+                 video, so it is used here. Rename the files if you prefer. -->
+            <figure class="my-5">
+              <video class="method-video" autoplay loop muted playsinline controls preload="metadata">
+                <source src="./static/videos/method/atmospheric_turbulence/at4_kl_reco_96_modes.mp4" type="video/mp4">
+              </video>
+              <figcaption class="figure-caption">
+                <strong>Figure 4.</strong> System-calibrated KL basis for a 10&times;10 DM. The mirror can
+                produce only 96 modes, so the reconstruction stops there, at 144.3&nbsp;nm RMS. That is the
+                best this DM can do on this screen.
+              </figcaption>
+            </figure>
+
+            <!-- REPLACE: video path / caption (at4: 60x60 DM).
+                 NOTE: the file named "at3_..." contains the 60x60-DM video. -->
+            <figure class="my-5">
+              <video class="method-video" autoplay loop muted playsinline controls preload="metadata">
+                <source src="./static/videos/method/atmospheric_turbulence/at3_kl_dense_max_modes.mp4" type="video/mp4">
+              </video>
+              <figcaption class="figure-caption">
+                <strong>Figure 5.</strong> System-calibrated KL basis for a 60&times;60 DM. The finer
+                actuator grid gives 2866 controllable modes, and the residual keeps falling past the 96-mode
+                limit of Figure 4, down to 30.7&nbsp;nm RMS.
+              </figcaption>
+            </figure>
+
+            <p>
+              Figures 4 and 5 show that raising the DM resolution enlarges its controllable spatial
+              subspace. More high-order KL modes become reachable, and the lowest achievable residual
+              drops. An approximately linear spatial reconstruction error reduction is observed on the
+              log&ndash;log residual plots as the number of incorporated KL modes increases. The circular-pupil basis (Figures 2&ndash;3) describes the turbulence, whereas the
+              system-calibrated basis (Figures 4&ndash;5) describes what a given DM can correct.
+            </p>
+
+            <div class="table-container">
+              <table class="table param-table is-fullwidth">
+                <thead><tr><th>Parameter</th><th>Value</th></tr></thead>
+                <tbody>
+                  <!-- REPLACE values -->
+                  <tr><td>Fried parameter <em>r</em><sub>0</sub> (500 nm)</td><td><span class="tbd">TBD</span> cm</td></tr>
+                  <tr><td>Outer scale <em>L</em><sub>0</sub></td><td><span class="tbd">TBD</span> m</td></tr>
+                  <tr><td>Number of layers</td><td><span class="tbd">TBD</span></td></tr>
+                  <tr><td>Wind speed(s)</td><td><span class="tbd">TBD</span> m/s</td></tr>
+                  <tr><td>Wind direction(s)</td><td><span class="tbd">TBD</span> &deg;</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- ---------- Deformable Mirror Model ---------- -->
+            <h4 class="subsubsection-title" id="ao-dm">Deformable Mirror Model</h4>
+            <p>
+              The DM is modeled in OOPAO as a square grid of actuators. Its surface is the sum of the
+              actuators' influence functions, each weighted by its command. The matrix \(H\) maps a command
+              vector \(u\) to the phase the DM adds in the pupil, and \(M2C_N\) (modes-to-commands) holds the
+              first \(N\) system-calibrated KL modes of the
+              <a href="#ao-turbulence">Atmospheric Turbulence Model</a>. The goal here is to show how the
+              physical DM's actuator density limits its controllable spatial modes, and with them its ability
+              to correct turbulence.
+            </p>
+
+            <h5 class="minor-title">Fitting procedure</h5>
+            <p>
+              To isolate the DM, the atmospheric phase \(\phi_{atm}\) is taken directly from the simulator as
+              ground truth. There is no WFS measurement, no controller, no closed loop and no temporal
+              prediction. For each DM and each number of modes \(N\), the optimal coefficients come from a
+              modal least-squares fit:
+            </p>
+            <div class="equation">
+              \[
+                a_N^* = \arg\min_{a\in\mathbb{R}^N} \big\| \phi_{atm} + H\,M2C_N\,a \big\|_W^2,
+                \qquad
+                u_N = M2C_N\,a_N^*,
+              \]
+            </div>
+            <p>
+              where \(\|\cdot\|_W\) is the norm weighted over the pupil pixels. The commands \(u_N\) are then
+              applied to the OOPAO DM, and the residual phase is measured from the optical propagation, not
+              from the linear model:
+            </p>
+            <div class="equation">
+              \[
+                \phi_{res} = \phi_{atm} + H\,u_N .
+              \]
+            </div>
+            <p>
+              Each \(N\) is fitted independently, using only the first \(N\) KL modes. It is not obtained by
+              truncating a solution found with more modes. The modes are not exactly orthogonal under the
+              DM's influence functions and the pupil weighting, so truncation would not give the best
+              <em>N</em>-mode fit. Fitting each <em>N</em> separately does, so every point on the curves is the
+              lowest residual reachable with that many modes.
+            </p>
+
+            <h5 class="minor-title">Effect of actuator density</h5>
+            <p>
+              The three videos fit the same atmospheric phase (939&nbsp;nm RMS) with DMs of increasing
+              actuator density. In each video, the top row shows the atmospheric phase, the DM phase
+              \(H u_N\), the residual and the actuator commands. The bottom row plots the residual RMS, the
+              command RMS and the explained variance against \(N\), for this phase screen (solid) and as the
+              mean over several turbulence realizations (dashed).
+            </p>
+
+            <!-- REPLACE: video path / caption (dm1) -->
+            <figure class="my-5">
+              <video class="method-video" autoplay loop muted playsinline controls preload="metadata">
+                <source src="./static/videos/method/deformable_mirror/dm1_kl_fitting_10x10.mp4" type="video/mp4">
+              </video>
+              <figcaption class="figure-caption">
+                <strong>Figure 6.</strong> 10&times;10 DM (101 valid actuators). Only 96 KL modes can be
+                controlled, so the fit stops at a residual floor of 147&nbsp;nm RMS (97.5&nbsp;% explained
+                variance). The remaining error is high-order structure finer than the actuator spacing, which
+                this DM cannot represent.
+              </figcaption>
+            </figure>
+
+            <!-- REPLACE: video path / caption (dm2) -->
+            <figure class="my-5">
+              <video class="method-video" autoplay loop muted playsinline controls preload="metadata">
+                <source src="./static/videos/method/deformable_mirror/dm2_kl_fitting_32x32.mp4" type="video/mp4">
+              </video>
+              <figcaption class="figure-caption">
+                <strong>Figure 7.</strong> 32&times;32 DM (877 valid actuators). The denser grid gives 847
+                controllable modes, and the residual falls to 56&nbsp;nm RMS (99.6&nbsp;% explained variance).
+                It also needs smaller commands than the 10&times;10 DM (373 vs. 617&nbsp;nm RMS).
+              </figcaption>
+            </figure>
+
+            <!-- REPLACE: video path / caption (dm3) -->
+            <figure class="my-5">
+              <video class="method-video" autoplay loop muted playsinline controls preload="metadata">
+                <source src="./static/videos/method/deformable_mirror/dm3_kl_fitting_60x60.mp4" type="video/mp4">
+              </video>
+              <figcaption class="figure-caption">
+                <strong>Figure 8.</strong> 60&times;60 DM (2965 valid actuators), shown up to
+                <em>N</em>&nbsp;=&nbsp;1000. The residual reaches 51&nbsp;nm RMS (99.7&nbsp;% explained variance)
+                and is still falling. The larger controllable subspace leaves room for further reduction beyond
+                the modes shown.
+              </figcaption>
+            </figure>
+
+            <p>
+              Together, the figures show the chain this section studies: actuator density sets the
+              dimension of the DM's controllable spatial subspace, and that dimension sets the lowest residual
+              RMS the system can reach, before any sensing, control or temporal error is added.
+            </p>
+
+            <div class="table-container">
+              <table class="table param-table is-fullwidth">
+                <thead><tr><th>Parameter</th><th>Value</th></tr></thead>
+                <tbody>
+                  <!-- REPLACE values -->
+                  <tr><td>Actuator grids (valid actuators)</td><td>10&times;10 (101), 32&times;32 (877), 60&times;60 (2965)</td></tr>
+                  <tr><td>KL modes fitted</td><td>up to 96, 847 and 1000</td></tr>
+                  <tr><td>Influence function</td><td><span class="tbd">TBD</span>, <span class="tbd">TBD</span> % mechanical coupling</td></tr>
+                  <tr><td>Control basis</td><td>System-calibrated KL modes (<em>M2C</em>)</td></tr>
+                  <tr><td>Fit</td><td>Modal weighted least squares, independent per <em>N</em></td></tr>
+                  <tr><td>Actuator stroke limit</td><td>&plusmn;<span class="tbd">TBD</span> &micro;m</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- ---------- Wavefront Sensor Model ---------- -->
+            <h4 class="subsubsection-title" id="ao-wfs">Wavefront Sensor Model</h4>
+            <p>
+              The wavefront is measured with a Pyramid Wavefront Sensor (PWFS). A four-faced pyramid at the
+              focal plane splits the light into four pupil images on the detector, and the intensity
+              differences between them encode the local wavefront gradient. The beam is modulated
+              in a circle of 3&nbsp;\(\lambda/D\) radius, which trades some sensitivity for a wider linear range.
+            </p>
+
+            <h5 class="minor-title">Modal characterization around a flat wavefront</h5>
+            <p>
+              We characterize the PWFS response around a flat-wavefront operating point. Starting from a
+              flat wavefront, KL modes 1&ndash;60 are probed one at a time, each with a 100&nbsp;nm RMS
+              perturbation. This is an open-loop characterization of the sensor alone: there is
+              <strong>no controller, no closed-loop operation and no DM optimization</strong>. The DM only
+              applies the prescribed KL perturbations. For each probe, the change in the detector frame
+              relative to the flat reference is converted into a signal map and reconstructed through the
+              reference Jacobian (the interaction matrix around the flat wavefront).
+            </p>
+
+            <!-- REPLACE: video path / caption (wf1) -->
+            <figure class="my-5">
+              <video class="method-video" autoplay loop muted playsinline controls preload="metadata">
+                <source src="./static/videos/method/wavefront_sensor/wf1_flat_wavefront.mp4" type="video/mp4">
+              </video>
+              <figcaption class="figure-caption">
+                <strong>Figure 9.</strong> PWFS characterization around a flat wavefront. Top row, left to
+                right: the KL mode applied on the DM (100&nbsp;nm RMS), the resulting change in the detector
+                frame, the PWFS signal map, the reconstructed phase, and the applied vs. reconstructed KL
+                coefficients. Bottom row: the five metrics, built up mode by mode as the probe moves from KL
+                mode 1 to 60.
+              </figcaption>
+            </figure>
+
+            <h5 class="minor-title">Metrics and diagnostic</h5>
+            <p>
+              Five scalar metrics summarize the PWFS response for each probed mode. The
+              <em>KL Coefficients / Probe</em> panel is a diagnostic plot rather than a sixth metric: it
+              shows whether the PWFS identifies the applied KL mode while the other reconstructed
+              coefficients stay near zero.
+            </p>
+            <div class="table-container">
+              <table class="table param-table metric-table is-fullwidth">
+                <thead><tr><th>Metric</th><th>What it measures</th><th>Main finding (KL 1&ndash;60)</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td>Sensitivity</td>
+                    <td>WFS signal per &micro;m RMS of a mode (norm of its Jacobian column)</td>
+                    <td>Varies across modes, rising from ~10 to 50&ndash;60; the PWFS does not respond equally to all modes.</td>
+                  </tr>
+                  <tr>
+                    <td>Linear Range</td>
+                    <td>Largest amplitude for which the mode's response stays linear (scanned up to 1500&nbsp;nm)</td>
+                    <td>Generally decreases with mode order, from ~450 to ~120&nbsp;nm; linearity limits are mode-dependent.</td>
+                  </tr>
+                  <tr>
+                    <td>Conditioning</td>
+                    <td>Condition number of the reference Jacobian restricted to the first <em>N</em> modes</td>
+                    <td>Grows as modes are added (to ~6.5 at 60), so reconstruction becomes progressively more error-sensitive.</td>
+                  </tr>
+                  <tr>
+                    <td>Reconstruction Accuracy</td>
+                    <td>Agreement between applied and reconstructed phase for a 100&nbsp;nm RMS probe (1 = perfect)</td>
+                    <td>Stays high (mostly above 0.96), but some modes drop noticeably, to about 0.89&ndash;0.91.</td>
+                  </tr>
+                  <tr>
+                    <td>Feature Rank</td>
+                    <td>Effective rank of the reference Jacobian for the first <em>N</em> modes</td>
+                    <td>Grows almost linearly but reaches only ~57 of 60; some modal responses are not fully independent.</td>
+                  </tr>
+                  <!-- Diagnostic plot (not a scalar metric) -->
+                  <tr class="diagnostic-row">
+                    <td>KL Coefficients / Probe <span class="diag-tag">diagnostic</span></td>
+                    <td>Compares applied and reconstructed KL coefficients for each probe, showing modal reconstruction accuracy and cross-talk between modes.</td>
+                    <td>Single peak at the applied mode; other coefficients stay near zero, with only small cross-talk.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Response under increasing aberration (wf2) -->
+            <h5 class="minor-title">Response under increasing aberration</h5>
+            <p>
+              The modal characterization above probes one KL mode at a time around a flat wavefront. Here,
+              a single frozen atmospheric phase screen \(\phi\) is instead scaled by increasing amplitude
+              factors \(\alpha\) (from 0 to 2, up to about 2.2&nbsp;&micro;m RMS), and the PWFS sees
+              \(\alpha\phi\). The goal is to study how growing aberration affects the sensor's response and
+              its reconstruction. This is again an open-loop characterization, with <strong>no controller,
+              no closed-loop operation and no DM optimization</strong>. The linear prediction comes from
+              the reference Jacobian calibrated around the flat wavefront. It shows how well that
+              calibration extrapolates, not the most the sensor could predict.
+            </p>
+
+            <!-- REPLACE: video path / caption (wf2) -->
+            <figure class="my-5">
+              <video class="method-video" autoplay loop muted playsinline controls preload="metadata">
+                <source src="./static/videos/method/wavefront_sensor/wf2_sweep_nominal.mp4" type="video/mp4">
+              </video>
+              <figcaption class="figure-caption">
+                <strong>Figure 10.</strong> PWFS response to one frozen screen scaled by \(\alpha\). Top row,
+                left to right: the incoming phase \(\alpha\phi\), the WFS detector frame, the measured signal,
+                the linear prediction from the reference Jacobian, the nonlinearity (measured &minus; linear),
+                and the reconstructed KL phase. Bottom row: the five metrics against input RMS. At
+                \(\alpha = 2\) (2181&nbsp;nm RMS), the linear prediction far exceeds the measured signal, and
+                the reference reconstruction recovers only 197&nbsp;nm RMS.
+              </figcaption>
+            </figure>
+
+            <div class="table-container">
+              <table class="table param-table metric-table is-fullwidth">
+                <thead><tr><th>Metric</th><th>What it measures</th><th>Main finding (&alpha; sweep)</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td>Sensitivity</td>
+                    <td>WFS signal per &micro;m RMS of a KL mode, around the scaled screen (mean Jacobian column norm)</td>
+                    <td>Falls from ~44 to ~5 as aberration grows; the PWFS responds less to additional perturbations.</td>
+                  </tr>
+                  <tr>
+                    <td>Linear Range</td>
+                    <td>Input RMS at which the error between the measured and linear signals reaches the tolerance</td>
+                    <td>Largest input within the linearity tolerance: ~272&nbsp;nm RMS; beyond it, linearity error rises steeply.</td>
+                  </tr>
+                  <tr>
+                    <td>Conditioning</td>
+                    <td>Condition number of the Jacobian at each &alpha;</td>
+                    <td>Rises from ~6 to ~23, so signal inversion becomes progressively more sensitive to errors.</td>
+                  </tr>
+                  <tr>
+                    <td>Reconstruction Accuracy</td>
+                    <td>Fraction of the KL phase variance reconstructed, with the reference reconstructor and with optical-gain compensation</td>
+                    <td>Reference reconstruction falls to 0.17; with optical-gain compensation, accuracy stays above ~0.94.</td>
+                  </tr>
+                  <tr>
+                    <td>Feature Rank</td>
+                    <td>Entropy-based effective rank of the Jacobian</td>
+                    <td>Drops from ~57 to ~51.5: sensor information concentrates in fewer independent directions.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <p>
+              <strong>Key finding:</strong> the PWFS response depends on the operating wavefront. As the
+              aberration grows, the sensor's modal gains drop (the optical-gain effect), so a calibration
+              made around a flat wavefront becomes less accurate. Correcting those gains (optical-gain
+              compensation) recovers most of the lost accuracy.
+            </p>
+
+            <div class="table-container">
+              <table class="table param-table is-fullwidth">
+                <thead><tr><th>Parameter</th><th>Value</th></tr></thead>
+                <tbody>
+                  <!-- REPLACE values -->
+                  <tr><td>Sensor</td><td>Pyramid WFS</td></tr>
+                  <tr><td>Modulation radius</td><td>3 &lambda;/<em>D</em></td></tr>
+                  <tr><td>Operating point</td><td>Flat wavefront</td></tr>
+                  <tr><td>Probed modes</td><td>KL 1&ndash;60, one at a time</td></tr>
+                  <tr><td>Probe amplitude</td><td>100 nm RMS</td></tr>
+                  <tr><td>Linear-range scan limit (modal)</td><td>1500 nm</td></tr>
+                  <tr><td>Aberration sweep</td><td>One frozen screen &times; &alpha;, &alpha; = 0&ndash;2 (up to 2181 nm RMS)</td></tr>
+                  <tr><td>WFS wavelength</td><td>&asymp; 790 nm <span class="verify">verify</span></td></tr>
+                  <tr><td>Pupil sampling on detector</td><td><span class="tbd">TBD</span> px</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- ===================== RESULTS ===================== -->
+        <section class="content-section" id="results">
+          <h2 class="title section-title">Results</h2>
+          <div class="content">
+            <!-- REPLACE: results intro -->
+            <p>
+              Summarize the experimental setup and the main findings shown in the videos below.
+            </p>
+          </div>
+
+          <!-- ---- 2-column video grid ---- -->
+          <h3 class="subsection-title">Comparison with Baselines</h3>
+          <!-- REPLACE: video paths and labels. Each .column holds one video. -->
+          <div class="columns is-mobile is-multiline video-grid">
+            <div class="column is-half-tablet is-full-mobile">
+              <video autoplay loop muted playsinline preload="metadata">
+                <source src="./static/videos/results/baseline.mp4" type="video/mp4">
+              </video>
+              <p class="video-label">Baseline</p>
+            </div>
+            <div class="column is-half-tablet is-full-mobile">
+              <video autoplay loop muted playsinline preload="metadata">
+                <source src="./static/videos/results/ours.mp4" type="video/mp4">
+              </video>
+              <p class="video-label">Ours</p>
+            </div>
+          </div>
+
+          <!-- ---- 3-column video grid ---- -->
+          <h3 class="subsection-title">Qualitative Results</h3>
+          <!-- REPLACE: video paths and labels. Add more .column blocks to
+               create extra rows (they wrap automatically). -->
+          <div class="columns is-mobile is-multiline video-grid">
+            <div class="column is-one-third-tablet is-full-mobile">
+              <video autoplay loop muted playsinline preload="metadata">
+                <source src="./static/videos/results/result1.mp4" type="video/mp4">
+              </video>
+              <p class="video-label">Scene 1</p>
+            </div>
+            <div class="column is-one-third-tablet is-full-mobile">
+              <video autoplay loop muted playsinline preload="metadata">
+                <source src="./static/videos/results/result2.mp4" type="video/mp4">
+              </video>
+              <p class="video-label">Scene 2</p>
+            </div>
+            <div class="column is-one-third-tablet is-full-mobile">
+              <video autoplay loop muted playsinline preload="metadata">
+                <source src="./static/videos/results/result3.mp4" type="video/mp4">
+              </video>
+              <p class="video-label">Scene 3</p>
+            </div>
+          </div>
+
+          <div class="content">
+            <!-- REPLACE: discussion of results (or delete) -->
+            <p>
+              Discuss what the videos show, point out failure cases of baselines, and mention any
+              quantitative results (you can add a Bulma <code>table</code> here).
+            </p>
+          </div>
+        </section>
+
+        <!-- ===================== BIBTEX ===================== -->
+        <section class="content-section" id="bibtex">
+          <h2 class="title section-title">BibTeX</h2>
+          <div class="bibtex-wrapper">
+            <button class="button is-small is-light copy-btn" id="copy-bibtex" type="button" aria-label="Copy BibTeX to clipboard">
+              <span class="icon is-small"><i class="far fa-copy"></i></span>
+              <span>Copy</span>
+            </button>
+            <!-- REPLACE: your BibTeX entry -->
+<pre><code id="bibtex-code">@inproceedings{author2026paper,
+  title     = {Paper Title: A Short and Catchy Subtitle},
+  author    = {Author, First and Author, Second and Author, Third and Author, Fourth},
+  booktitle = {Proceedings of the Conference Name},
+  year      = {2026}
+}</code></pre>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- =================================================================
+       FOOTER
+       ================================================================= -->
+  <footer class="footer">
+    <div class="container has-text-centered">
+      <!-- Keep the template credit if you adapted the Nerfies template style -->
+      <p>
+        This page is inspired by the
+        <a href="https://github.com/eliahuhorwitz/Academic-project-page-template" target="_blank" rel="noopener">Academic Project Page Template</a>,
+        adapted from <a href="https://nerfies.github.io" target="_blank" rel="noopener">Nerfies</a>.
+        Licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.
+      </p>
+    </div>
+  </footer>
+
+  <!-- =================================================================
+       SCRIPTS: scrollspy + copy BibTeX (no dependencies)
+       ================================================================= -->
+  <script>
+    (function () {
+      /* ---------- Theme toggle ---------- */
+      document.getElementById('theme-toggle').addEventListener('click', function () {
+        var root = document.documentElement;
+        var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next);
+        try { localStorage.setItem('theme', next); } catch (e) {}
+      });
+
+      /* ---------- Scrollspy ---------- */
+      var links = Array.prototype.slice.call(document.querySelectorAll('#sidebar-nav a'));
+      var sections = links
+        .map(function (a) { return document.querySelector(a.getAttribute('href')); })
+        .filter(Boolean);
+
+      function setActive(id) {
+        var active = null;
+        links.forEach(function (a) {
+          var on = a.getAttribute('href') === '#' + id;
+          a.classList.toggle('is-active', on);
+          a.classList.remove('is-parent-active');
+          if (on) active = a;
+        });
+        // Also highlight every parent item of an active subtopic.
+        var li = active && active.parentElement.parentElement.closest('li');
+        while (li) {
+          var parentLink = li.querySelector(':scope > a');
+          if (parentLink) parentLink.classList.add('is-parent-active');
+          li = li.parentElement.closest('li');
+        }
+      }
+
+      function updateActive() {
+        // A section is "current" once its top passes 35% of the viewport height.
+        var marker = window.innerHeight * 0.35;
+        var current = sections[0];
+        for (var i = 0; i < sections.length; i++) {
+          if (sections[i].getBoundingClientRect().top - marker <= 0) current = sections[i];
+        }
+        // At the very bottom of the page, highlight the last section.
+        if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
+          current = sections[sections.length - 1];
+        }
+        if (current) setActive(current.id);
+      }
+
+      var ticking = false;
+      window.addEventListener('scroll', function () {
+        if (!ticking) {
+          window.requestAnimationFrame(function () { updateActive(); ticking = false; });
+          ticking = true;
+        }
+      }, { passive: true });
+      window.addEventListener('resize', updateActive);
+      updateActive();
+
+      // Highlight the clicked link immediately (smooth scroll is handled by CSS).
+      links.forEach(function (a) {
+        a.addEventListener('click', function () { setActive(a.getAttribute('href').slice(1)); });
+      });
+
+      /* ---------- Copy BibTeX ---------- */
+      var btn = document.getElementById('copy-bibtex');
+      var code = document.getElementById('bibtex-code');
+
+      function flash(label, icon) {
+        btn.innerHTML = '<span class="icon is-small"><i class="' + icon + '"></i></span><span>' + label + '</span>';
+        setTimeout(function () {
+          btn.innerHTML = '<span class="icon is-small"><i class="far fa-copy"></i></span><span>Copy</span>';
+        }, 1800);
+      }
+
+      function fallbackCopy(text) {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+        document.body.removeChild(ta);
+        return ok;
+      }
+
+      btn.addEventListener('click', function () {
+        var text = code.innerText;
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text)
+            .then(function () { flash('Copied!', 'fas fa-check'); })
+            .catch(function () {
+              var ok = fallbackCopy(text);
+              flash(ok ? 'Copied!' : 'Failed', ok ? 'fas fa-check' : 'fas fa-xmark');
+            });
+        } else {
+          var ok = fallbackCopy(text);
+          flash(ok ? 'Copied!' : 'Failed', ok ? 'fas fa-check' : 'fas fa-xmark');
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
