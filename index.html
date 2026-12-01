@@ -297,6 +297,11 @@
     /* Metrics table: 3 columns, metric name emphasized */
     .metric-table td:first-child { width: 18%; color: var(--heading); font-weight: 600; }
     .metric-table td:nth-child(2) { width: 37%; color: var(--muted); }
+    /* Stage table: compact, all columns readable */
+    .stage-table td, .stage-table th { font-size: 0.86rem; }
+    .stage-table td:first-child { width: auto; color: var(--heading); font-weight: 600; white-space: nowrap; }
+    .stage-table td[rowspan] { vertical-align: middle; color: var(--accent); font-weight: 500; }
+
     /* Diagnostic row: set apart from the scalar metrics */
     .metric-table .diagnostic-row td { border-top: 2px dashed var(--border) !important; }
     .diag-tag {
@@ -505,6 +510,14 @@
                     <li><a href="#ao-turbulence" title="Atmospheric Turbulence Model">Atmospheric Turbulence</a></li>
                     <li><a href="#ao-dm" title="Deformable Mirror Model">Deformable Mirror</a></li>
                     <li><a href="#ao-wfs" title="Wavefront Sensor Model">Wavefront Sensor</a></li>
+                  </ul>
+                </li>
+                <li>
+                  <a href="#ao-decoupling" title="Progressive Decoupling of Adaptive Optics Dynamics">Progressive Decoupling</a>
+                  <ul>
+                    <li><a href="#dec-gt" title="D1–D2: Ground-truth temporal prediction with physical DM">D1&ndash;D2: Ground truth</a></li>
+                    <li><a href="#dec-wfs" title="D3–D4: WFS-based temporal prediction with physical DM">D3&ndash;D4: WFS-based</a></li>
+                    <li><a href="#dec-cl" title="D5–D6: Closed-loop control">D5&ndash;D6: Closed loop</a></li>
                   </ul>
                 </li>
               </ul>
@@ -1022,6 +1035,286 @@
                   <tr><td>Aberration sweep</td><td>One frozen screen &times; &alpha;, &alpha; = 0&ndash;2 (up to 2181 nm RMS)</td></tr>
                   <tr><td>WFS wavelength</td><td>&asymp; 790 nm <span class="verify">verify</span></td></tr>
                   <tr><td>Pupil sampling on detector</td><td><span class="tbd">TBD</span> px</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- ---------- Progressive Decoupling of AO Dynamics ---------- -->
+            <h3 class="subsection-title" id="ao-decoupling">Progressive Decoupling of Adaptive Optics Dynamics</h3>
+            <p>
+              A closed AO loop mixes several sources of error: what the DM can represent, how the turbulence
+              evolves during the loop delay, what the wavefront sensor can measure, and how the controller
+              reacts to its own corrections fed back through the sensor. To trace each change in residual
+              to a single cause, the experiments add one component at a time. The DM fitting study
+              (<a href="#ao-dm">Figures 6&ndash;8</a>) sets the spatial limit, using the phase at the same
+              instant it is corrected. The three stages below then add, in order, temporal prediction from
+              the ground-truth phase (D1&ndash;D2), wavefront sensing (D3&ndash;D4) and closed-loop feedback
+              (D5&ndash;D6). Each stage is shown for the coarsest (10&times;10) and densest (60&times;60) DM.
+            </p>
+
+            <div class="table-container">
+              <table class="table param-table stage-table is-fullwidth">
+                <thead>
+                  <tr><th>Stage</th><th>DM</th><th>Predictor / controller input</th><th>WFS</th><th>Feedback / controller</th><th>Effect added</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>DM fit</td><td>10, 32, 60</td><td>&mdash; (same-instant phase)</td><td>No</td><td>No</td><td>DM fitting error</td></tr>
+                  <tr><td>D1</td><td>10&times;10</td><td>OOPAO ground-truth phase</td><td>No</td><td>No</td><td rowspan="2">+ temporal prediction error</td></tr>
+                  <tr><td>D2</td><td>60&times;60</td><td>OOPAO ground-truth phase</td><td>No</td><td>No</td></tr>
+                  <tr><td>D3</td><td>10&times;10</td><td>Pyramid WFS (DM flat)</td><td>Yes</td><td>No</td><td rowspan="2">+ sensing error</td></tr>
+                  <tr><td>D4</td><td>60&times;60</td><td>Pyramid WFS (DM flat)</td><td>Yes</td><td>No</td></tr>
+                  <tr><td>D5</td><td>10&times;10</td><td>Pyramid WFS of the corrected residual</td><td>Yes</td><td>Yes</td><td rowspan="2">+ feedback and controller dynamics</td></tr>
+                  <tr><td>D6</td><td>60&times;60</td><td>Pyramid WFS of the corrected residual</td><td>Yes</td><td>Yes</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h5 class="minor-title">Common protocol: a single turbulence step</h5>
+            <p>
+              All six videos replay the same incoming wavefront. It is zero for the first 20 frames, then one
+              OOPAO phase screen (seed 101, \(r_0 = 0.15\)&nbsp;m, 10&nbsp;m/s wind, about 780&nbsp;nm RMS)
+              switches on abruptly and evolves by frozen flow ("dynamic" turbulence). The frame period is
+              1&nbsp;ms. The step exposes two regimes in one run: the <em>transient</em> (the first 10 frames
+              after activation), where a method must react to turbulence it has not seen yet, and the
+              <em>steady state</em> afterwards. The videos cover 6&nbsp;ms before to 43&nbsp;ms after the
+              activation, slowed down so that every frame is visible. Every stage uses the same statistical KL
+              basis for each DM (96 modes for 10&times;10, the first 500 for 60&times;60), the same AR(3) model
+              (trained once on four independent frozen-flow sequences and never retrained), and the same DM
+              fitting.
+            </p>
+            <p>
+              Every stage is causal: the correction applied at time \(t+h\) uses only information available
+              up to time \(t\), with \(h = 2\) frames. Let \(\mathbf{a}(t)\) be the KL coefficients of the
+              phase. The AR(3) predictor forecasts them from the three most recent samples (iterated over the
+              horizon), and the forecast phase \(\Phi\hat{\mathbf{a}}\) is fitted on the physical DM by least
+              squares, as in the <a href="#ao-dm">Deformable Mirror Model</a>:
+            </p>
+            <div class="equation">
+              \[
+                \hat{\mathbf{a}}(t+h) = \sum_{k=0}^{2} G_k\,\mathbf{a}(t-k),
+                \qquad
+                u(t+h) = M2C\,\mathbf{c}^*,\;\;
+                \mathbf{c}^* = \arg\min_{\mathbf{c}} \big\|\Phi\hat{\mathbf{a}}(t+h) + H\,M2C\,\mathbf{c}\big\|,
+                \qquad
+                \phi_{res}(t+h) = \phi_{atm}(t+h) + H\,u(t+h).
+              \]
+            </div>
+            <p>
+              The commands are applied to the simulated DM and the residual comes from the optical
+              propagation in OOPAO, not from a linear model. The <em>oracle</em> fits \(\phi_{atm}(t+h)\)
+              itself with every DM mode: it is ideal, cannot be realized, and equals the DM fitting limit. It
+              is drawn in every video as a black dotted reference and never feeds the other methods.
+              <em>Persistence</em> (\(\hat{\mathbf{a}}(t+h) = \mathbf{a}(t)\)) applies the latest data with
+              no prediction. Each video shows six pupil maps (each residual below the phase or correction it
+              belongs to) and six metrics drawn progressively: residual RMS, Strehl ratio from the PSF,
+              prediction error (KL space), spatial prediction error, DM fitting error and maximum actuator
+              command.
+            </p>
+
+            <h4 class="subsubsection-title" id="dec-gt">D1&ndash;D2: Ground-truth temporal prediction with physical DM</h4>
+            <p>
+              The atmospheric phase comes directly from OOPAO, and the AR(3) predictor works on its exact KL
+              coefficients. The predicted commands are applied to the physical DM, and the residual is
+              measured from the optical propagation. There is <strong>no WFS, no feedback and no
+              controller</strong>. Persistence, AR(1) and AR(2) are shown for comparison.
+            </p>
+            <p>
+              <strong>What this stage adds:</strong> the delay \(h\) and the evolution of the turbulence over
+              it. <strong>What it isolates:</strong> the temporal prediction error on top of the DM fitting
+              error, with perfect knowledge of the past phase. <strong>Question:</strong> does temporal
+              prediction improve what each physical DM can correct?
+            </p>
+            <!-- D1 -->
+            <figure class="my-5">
+              <video class="method-video" autoplay loop muted playsinline controls preload="metadata">
+                <source src="./static/videos/method/decoupling/d1_oloop_turbu_step_dm10_dyna.mp4" type="video/mp4">
+              </video>
+              <figcaption class="figure-caption">
+                <strong>Figure 11.</strong> D1, 10&times;10 DM, ground-truth prediction. Top: true phase \(\phi(t+h)\) over the oracle
+                residual; AR(3) prediction \(\hat\phi(t+h)\) over its error \(\phi - \hat\phi\); AR(3) DM
+                correction \(H u^*\) over the residual after the DM. Bottom: the six metrics for the oracle,
+                persistence, AR(1), AR(2) and AR(3). In the steady state AR(3) reaches the oracle
+                (142.7&nbsp;nm RMS, Strehl 0.27): its prediction error is only 0.09&nbsp;nm against 11.7&nbsp;nm for
+                persistence, but on this DM the residual is the fitting error. At the onset, AR(3) overshoots
+                (3.7&nbsp;&micro;m residual and 9.7&nbsp;&micro;m commands two frames after activation).
+              </figcaption>
+            </figure>
+            <!-- D2 -->
+            <figure class="my-5">
+              <video class="method-video" autoplay loop muted playsinline controls preload="metadata">
+                <source src="./static/videos/method/decoupling/d2_oloop_turbu_step_dm60_dyna.mp4" type="video/mp4">
+              </video>
+              <figcaption class="figure-caption">
+                <strong>Figure 12.</strong> D2, 60&times;60 DM, same layout and turbulence. The oracle falls to 27.9&nbsp;nm (Strehl 0.95). AR(3)
+                settles at 69.2&nbsp;nm (Strehl 0.74), slightly better than persistence (71.2&nbsp;nm, 0.73); the
+                prediction error is 0.36&nbsp;nm against 16.8&nbsp;nm. The remaining gap to the oracle comes from
+                keeping 500 KL modes, not from the prediction. The overshoot at the onset is the same as on the
+                10&times;10 DM (3.8&nbsp;&micro;m).
+              </figcaption>
+            </figure>
+
+            <p>
+              <strong>Reading D1&ndash;D2.</strong> With the exact past phase, AR(3) predicts 2&nbsp;ms ahead
+              almost perfectly. Its benefit on the corrected wavefront is small at this horizon because the
+              residual is dominated by what the DM can represent (fitting on 10&times;10, KL truncation on
+              60&times;60). The step also reveals the cost of a strong extrapolator: the fitted AR(3) is close
+              to a quadratic extrapolator, so the jump from zero to full turbulence is amplified for two frames
+              before it settles (four frames after activation). Persistence and AR(1) react without overshoot.
+            </p>
+
+            <h4 class="subsubsection-title" id="dec-wfs">D3&ndash;D4: WFS-based temporal prediction with physical DM</h4>
+            <p>
+              D3 and D4 repeat D1 and D2 with the same DMs, turbulence, horizon, AR(3) model and causal
+              constraint. The only change is the predictor's input. The Pyramid WFS measures every frame with
+              the DM held flat, and the measurements \(\mathbf{s}(t)\) are reconstructed into the
+              atmospheric phase with the 60-mode calibration reconstructor and per-mode optical-gain
+              compensation \(g\), calibrated on a separate training sequence:
+              \(\hat\phi_{atm}(t) = B\,R\,\mathbf{s}(t)/g\). Its KL coefficients replace \(\mathbf{a}(t)\) in
+              the AR(3) forecast; the commands are computed offline with the same DM fitting. The experiments
+              stay open-loop, with <strong>no feedback and no closed-loop controller</strong>: the DM
+              correction never reaches the sensor. The ground truth is used only for evaluation.
+            </p>
+            <p>
+              <strong>What this stage adds:</strong> wavefront sensing. With the DM flat, the PWFS sees the full,
+              uncorrected turbulence (about 780&nbsp;nm RMS), the strongly aberrated regime of
+              <a href="#ao-wfs">Figure 10</a>: the mean optical gain is 0.28, and only 60 modes are
+              reconstructed. <strong>What it isolates:</strong> the sensing error, obtained by comparing D3
+              with D1 and D4 with D2. The videos show AR(3) on the WFS estimate (orange) against AR(3) on the
+              ground truth (blue, as in D1&ndash;D2).
+            </p>
+            <!-- D3 -->
+            <figure class="my-5">
+              <video class="method-video" autoplay loop muted playsinline controls preload="metadata">
+                <source src="./static/videos/method/decoupling/d3_oloop_wsf_step_dm10_dyna.mp4" type="video/mp4">
+              </video>
+              <figcaption class="figure-caption">
+                <strong>Figure 13.</strong> D3, 10&times;10 DM, WFS-based prediction. Top: true phase over the oracle residual; AR(3) WFS
+                prediction over its error; DM correction over the residual after the DM. Bottom: oracle, AR(3)
+                on the ground truth and AR(3) on the WFS estimate. The WFS-based correction settles at
+                270.9&nbsp;nm RMS (Strehl 0.05) against 142.7&nbsp;nm with the ground truth: the KL prediction
+                error grows from 0.09 to 230&nbsp;nm. The onset overshoot remains (4.5&nbsp;&micro;m).
+              </figcaption>
+            </figure>
+            <!-- D4 -->
+            <figure class="my-5">
+              <video class="method-video" autoplay loop muted playsinline controls preload="metadata">
+                <source src="./static/videos/method/decoupling/d4_oloop_wsf_dm60_dyna.mp4" type="video/mp4">
+              </video>
+              <figcaption class="figure-caption">
+                <strong>Figure 14.</strong> D4, 60&times;60 DM, same layout. The WFS-based correction also settles at 270.9&nbsp;nm (Strehl 0.05)
+                against 69.2&nbsp;nm with the ground truth; the prediction error grows from 0.36 to 262&nbsp;nm.
+                The denser DM no longer helps: the residual is set by what the 10&times;10 PWFS reconstructs,
+                not by the DM.
+              </figcaption>
+            </figure>
+
+            <p>
+              <strong>Reading D3&ndash;D4.</strong> Sensing dominates every other error so far: both DMs end at
+              the same 271&nbsp;nm because the sensor, not the mirror, limits the correction. Two effects
+              combine. The reconstructor only spans 60 modes, so finer structure is invisible. And at this
+              amplitude the PWFS is far from its linear range, so a fixed per-mode optical gain cannot describe
+              its response (here the reconstruction is about 15&nbsp;% too strong on this screen). After D4,
+              the residual contains the fitting, temporal and sensing errors, each measured separately.
+            </p>
+
+            <h4 class="subsubsection-title" id="dec-cl">D5&ndash;D6: Closed-loop control</h4>
+            <p>
+              D5 and D6 close the loop on the same turbulence and DMs. At every frame the PWFS measures the
+              <em>actual residual</em> after the DM correction, and the controller updates the commands, which
+              are applied after a loop delay of 2 frames (the same \(h\) as before). Two controllers use the
+              same reconstructor, DM fitting and delay:
+            </p>
+            <ul>
+              <li><strong>Integrator + WFS</strong> (purple): \(\mathbf{c} \leftarrow \mathbf{c} + g\,\mathrm{fit}(\hat\phi_{res,WFS})\),
+                gain \(g = 0.4\). No turbulence model.</li>
+              <li><strong>AR(3) + WFS</strong> (orange): pseudo-open loop. The atmospheric phase is rebuilt as
+                \(\hat\phi_{atm} = \hat\phi_{res,WFS} + \phi_{DM}\) (the known DM correction is added back),
+                the same AR(3) predicts it 2 frames ahead, and the command moves 10&nbsp;% of the way to the new
+                prediction each frame.</li>
+            </ul>
+            <p>
+              The reconstructor uses an optical-gain correction that follows the measured residual amplitude,
+              calibrated on independent training screens. The oracle stays an ideal reference and gives no
+              information to the controllers.
+            </p>
+            <p>
+              <strong>What this stage adds:</strong> feedback. The sensor now sees a small residual instead of
+              the full turbulence, so it works much closer to its linear regime. <strong>What it
+              introduces:</strong> a dynamical interaction between the controller and the sensor. Every
+              command changes the next measurement, so estimation errors are fed back and can be amplified or
+              damped by the controller. The loop delay and gain set how fast the loop reacts to the step and
+              whether it stays stable.
+            </p>
+            <!-- D5 -->
+            <figure class="my-5">
+              <video class="method-video" autoplay loop muted playsinline controls preload="metadata">
+                <source src="./static/videos/method/decoupling/d5_closed_loop_dm10_dyna.mp4" type="video/mp4">
+              </video>
+              <figcaption class="figure-caption">
+                <strong>Figure 15.</strong> D5, 10&times;10 DM, closed loop. Top: true phase over the oracle residual; integrator DM correction
+                over the residual with the integrator; AR(3) WFS DM correction over the residual with AR(3) +
+                WFS. Bottom: the six metrics for the oracle, the integrator and AR(3) + WFS. Feedback removes
+                the onset overshoot: both loops start from the full 779&nbsp;nm and converge. The integrator
+                settles within about 10&nbsp;ms at 195.1&nbsp;nm (Strehl 0.12). AR(3) + WFS converges more slowly
+                (about 30&nbsp;ms) to 234.2&nbsp;nm (Strehl 0.06), with an oscillating prediction error.
+              </figcaption>
+            </figure>
+            <!-- D6 -->
+            <figure class="my-5">
+              <video class="method-video" autoplay loop muted playsinline controls preload="metadata">
+                <source src="./static/videos/method/decoupling/d6_closed_loop_dm60_dyna.mp4" type="video/mp4">
+              </video>
+              <figcaption class="figure-caption">
+                <strong>Figure 16.</strong> D6, 60&times;60 DM, same layout. The closed-loop residuals are the same as on the 10&times;10 DM
+                (integrator 195.3&nbsp;nm, AR(3) + WFS 234.2&nbsp;nm), while the oracle reaches 27.9&nbsp;nm: the
+                loop is still limited by the 60-mode PWFS reconstruction, not by the DM.
+              </figcaption>
+            </figure>
+
+            <p>
+              <strong>Reading D5&ndash;D6.</strong> Closing the loop improves on open-loop sensing: the
+              residual drops from 271&nbsp;nm (D3&ndash;D4) to 195&nbsp;nm with the integrator and 234&nbsp;nm
+              with AR(3), because the sensor now measures a small residual. It also changes which method is
+              best. In closed loop, AR(3) acts on the reconstructed atmospheric phase, and the extrapolator
+              that predicted the ground truth best in D1&ndash;D2 amplifies the sensor's errors through the
+              feedback. With its full update the loop diverges, so it needs strong damping (10&nbsp;%), and it
+              ends slower and worse than the plain integrator. The prediction that helped with perfect
+              information is no longer an advantage once its input is a sensor estimate inside a loop.
+            </p>
+
+            <h5 class="minor-title">Summary of the progression</h5>
+            <div class="table-container">
+              <table class="table param-table stage-table is-fullwidth">
+                <thead>
+                  <tr><th>Stage</th><th>Method</th><th>Residual RMS 10&times;10 / 60&times;60 [nm]</th><th>Strehl 10&times;10 / 60&times;60</th><th>New error source</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>Oracle</td><td>Ideal fit of \(\phi(t+h)\)</td><td>142.7 / 27.9</td><td>0.27 / 0.95</td><td>DM fitting only</td></tr>
+                  <tr><td>D1&ndash;D2</td><td>AR(3), ground truth</td><td>142.7 / 69.2</td><td>0.27 / 0.74</td><td>Temporal prediction (+ KL truncation on 60&times;60)</td></tr>
+                  <tr><td>D3&ndash;D4</td><td>AR(3), WFS (open loop)</td><td>270.9 / 270.9</td><td>0.05 / 0.05</td><td>Sensing: 60-mode reconstruction, optical gain</td></tr>
+                  <tr><td>D5&ndash;D6</td><td>Integrator + WFS</td><td>195.1 / 195.3</td><td>0.12 / 0.12</td><td>Feedback dynamics: sensor near its linear regime, error propagation</td></tr>
+                  <tr><td>D5&ndash;D6</td><td>AR(3) + WFS</td><td>234.2 / 234.2</td><td>0.06 / 0.06</td><td>Feedback amplifies the extrapolator's sensing errors (needs damping)</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="is-size-7">
+              Steady-state means from 10 frames after the activation to the end of the 200-frame sequence (dynamic
+              turbulence, seed 101).
+            </p>
+
+            <div class="table-container">
+              <table class="table param-table is-fullwidth">
+                <thead><tr><th>Parameter</th><th>Value</th></tr></thead>
+                <tbody>
+                  <tr><td>Turbulence</td><td>Single step: zero for 20 frames, then OOPAO screen seed 101 (frozen flow, 10 m/s, \(r_0\) = 0.15 m)</td></tr>
+                  <tr><td>Sequence</td><td>200 frames; transient window = first 10 frames after activation</td></tr>
+                  <tr><td>Frame period</td><td>1 ms</td></tr>
+                  <tr><td>Prediction horizon <em>h</em> / loop delay</td><td>2 frames (2 ms)</td></tr>
+                  <tr><td>Causality</td><td>Data up to <em>t</em> only; ground truth used only for evaluation and by the oracle</td></tr>
+                  <tr><td>Predictor</td><td>AR(3) per KL mode, least squares on 4 training sequences &times; 2000 frames (seeds 1&ndash;4), never retrained</td></tr>
+                  <tr><td>KL modes predicted <em>N</em></td><td>96 (10&times;10), 500 (60&times;60) statistical KL modes</td></tr>
+                  <tr><td>WFS reconstruction</td><td>Pyramid WFS, 60-mode calibration reconstructor; optical gains from training data (D3&ndash;D4: per mode, mean 0.28; D5&ndash;D6: amplitude-dependent)</td></tr>
+                  <tr><td>Closed-loop controllers</td><td>Integrator gain 0.4; AR(3) + WFS pseudo-open loop, update factor 0.1</td></tr>
                 </tbody>
               </table>
             </div>
