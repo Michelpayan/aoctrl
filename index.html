@@ -426,6 +426,8 @@
       .content p { text-align: left; }
     }
   </style>
+  <link rel="stylesheet" href="./static/css/samplerun.css">
+  <link rel="stylesheet" href="./static/css/playground.css">
 </head>
 
 <body>
@@ -510,6 +512,7 @@
                     <li><a href="#ao-turbulence" title="Atmospheric Turbulence Model">Atmospheric Turbulence</a></li>
                     <li><a href="#ao-dm" title="Deformable Mirror Model">Deformable Mirror</a></li>
                     <li><a href="#ao-wfs" title="Wavefront Sensor Model">Wavefront Sensor</a></li>
+                    <li><a href="#ao-playground" title="Interactive: the simulation with an ideal oracle">Interactive: oracle</a></li>
                   </ul>
                 </li>
                 <li>
@@ -529,6 +532,7 @@
                 <li><a href="#res-60modes" title="R1. PO4AO with the Pyramid of this page (60-mode reconstruction)">R1: 60-mode Pyramid</a></li>
                 <li><a href="#res-pwfs30" title="R2. Extending the Pyramid reconstruction to 500 modes">R2: 500-mode Pyramid</a></li>
                 <li><a href="#res-lab" title="R3. Laboratory-like conditions">R3: 9 layers + noise</a></li>
+                <li><a href="#res-samplerun" title="Frame by frame: R2 and R3">Frame by frame</a></li>
                 <li><a href="#res-summary" title="Summary">Summary</a></li>
               </ul>
             </li>
@@ -1054,6 +1058,37 @@
                 </tbody>
               </table>
             </div>
+
+            <!-- ---------- Interactive: the simulation with an ideal oracle ---------- -->
+            <h4 class="subsubsection-title" id="ao-playground">Interactive: the simulation with an ideal oracle</h4>
+            <p>
+              The playground below runs the simulation of this section (10&times;10 DM, 10&times;10 Pyramid WFS, one layer)
+              under different settings, corrected by the oracle only: at each frame the DM takes the ideal fit of the
+              turbulence with every DM mode. The oracle reads the true turbulence, not the sensor, so its error is the
+              fitting error of the DM plus, with a loop delay, how much the turbulence changes during the delay. The Pyramid
+              camera shows what a real controller would measure: photon noise changes this image, not the oracle.
+            </p>
+            <figure class="my-5">
+              <div class="samplerun" id="playground" data-src="./static/playground/">
+                <p class="sr-noscript">This interactive figure needs JavaScript.</p>
+              </div>
+              <figcaption class="figure-caption">
+                <strong>Interactive figure.</strong> The oracle on the base system for 81 settings precomputed with OOPAO
+                (r<sub>0</sub> &times; wind speed &times; star magnitude &times; oracle delay, three values each): seed 101,
+                turbulence on from frame 20, frames 14&ndash;63 (1&nbsp;ms per frame). With a delay \(d\), frame \(k\) is
+                corrected with the fit of \(\varphi_{k-d}\). Each panel keeps one color scale for every setting, so the
+                settings compare directly. The DM panels show the correction with the sign of the turbulence it cancels, the
+                camera image is normalized to a mean pixel of 1, and the star image is the long-exposure PSF at 790&nbsp;nm since
+                the turbulence starts (logarithmic, &plusmn;20&nbsp;\(\lambda/D\)). The metrics are those of the videos; the
+                dashed curve is the previous setting (hidden under the solid one when both settings give the same result,
+                for example when only the noise changes). Things to try (means over frames 30&ndash;63): with r<sub>0</sub> = 8&nbsp;cm the fitting error rises from 140 to
+                237&nbsp;nm and the Strehl falls from 0.28 to 0.03, while with r<sub>0</sub> = 25&nbsp;cm it drops to 92&nbsp;nm
+                (Strehl 0.59). A 2-frame delay at 30&nbsp;m/s raises the prediction error to 35&nbsp;nm, yet the residual only
+                grows from 143 to 147&nbsp;nm: the two errors add in quadrature and the fitting error dominates on a
+                10&times;10 DM. A fainter star (magnitude 13, about 2,300 photons per frame instead of 232,000) only adds
+                noise to the camera.
+              </figcaption>
+            </figure>
 
             <!-- ---------- Progressive Decoupling of AO Dynamics ---------- -->
             <h3 class="subsection-title" id="ao-decoupling">Progressive Decoupling of Adaptive Optics Dynamics</h3>
@@ -1598,6 +1633,30 @@
               </figcaption>
             </figure>
 
+            <!-- ===== Frame by frame (sample-run player) ===== -->
+            <h3 class="subsection-title" id="res-samplerun">Frame by frame: R2 and R3</h3>
+            <p>
+              Figures&nbsp;17 and 18 show every controller at once. The player below steps through the same runs for one
+              controller at a time: changing the controller keeps the frame, so the turbulence \(\varphi_k\) stays the same and
+              only the DM correction, the residual \(e_k\) and the star image change. The star image is the PSF at 790&nbsp;nm
+              accumulated since the turbulence starts, which shows what the Strehl ratios of the tables mean for an observer.
+            </p>
+            <figure class="my-5">
+              <div class="samplerun" id="samplerun" data-src="./static/samplerun/" data-configs="r2,r3">
+                <p class="sr-noscript">This interactive figure needs JavaScript. Figures 17 and 18 show the same runs as videos.</p>
+              </div>
+              <figcaption class="figure-caption">
+                <strong>Figure 19.</strong> One closed-loop run of R2 and R3, frame by frame: seed 101, turbulence on from
+                frame 20, loop delay 2 frames, frames 14&ndash;63 (1&nbsp;ms per frame). The turbulence and the DM correction share
+                one color scale and the residuals of the three controllers share another, so they can be compared directly
+                (values beyond the scale are clipped). The star image is normalized to the diffraction-limited peak and shown on a
+                logarithmic scale over &plusmn;32&nbsp;\(\lambda/D\); its Strehl is that of the long exposure, transient included.
+                The oracle is the ideal fit of \(\varphi_k\) with every DM mode, a reference and not a controller. The numbers
+                next to the controllers are the steady-state means of the R2 and R3 tables (frames 30&ndash;199). Use
+                &larr;&nbsp;&rarr; to step one frame, or click and drag on the curves.
+              </figcaption>
+            </figure>
+
             <!-- ===== Summary ===== -->
             <h3 class="subsection-title" id="res-summary">Summary</h3>
             <div class="table-container">
@@ -1850,5 +1909,7 @@
       });
     })();
   </script>
+  <script defer src="./static/js/samplerun.js"></script>
+  <script defer src="./static/js/playground.js"></script>
 </body>
 </html>

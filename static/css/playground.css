@@ -1,0 +1,36 @@
+/* Oracle playground (Method, Interactive figure). Data: static/playground/ (po4ao_oopao/export_playground.py).
+   Builds on samplerun.css (sr-* classes: buttons, panels, scales, play bar, tooltip). */
+:root { --pg-cur: #257de0; }
+:root[data-theme="dark"] { --pg-cur: #338ced; }
+
+.pg-controls { display: grid; grid-template-columns: repeat(4, minmax(0, auto)); gap: 8px 22px; justify-content: start; margin-bottom: 12px; }
+.pg-controls .sr-group { flex-direction: column; align-items: flex-start; gap: 4px; }
+.pg-controls .sr-group-label { font-weight: 600; color: var(--heading); }
+.pg-controls .pg-btns { display: inline-flex; flex-wrap: wrap; gap: 5px; }
+.pg-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+.pg-grid .sr-ptitle { font-size: 0.78rem; }
+.pg-grid .sr-pval { font-size: 0.76rem; }
+.sr-img.pixelated { image-rendering: pixelated; background-color: transparent; }
+.sr-img.cam { background-color: #000; }
+.pg-scales { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.pg-charts .sr-chart-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 16px; }
+.pg-charts .sr-chart { height: 120px; }
+.pg-charts .sr-chart-title { font-size: 0.76rem; display: flex; justify-content: space-between; gap: 6px; }
+.pg-charts .sr-chart-title .pg-now { font-weight: 400; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pg-legend { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 0.78rem; color: var(--text); margin-bottom: 6px; }
+.pg-legend span { display: inline-flex; align-items: center; gap: 7px; }
+.pg-key-cur { width: 16px; border-top: 2px solid var(--pg-cur); display: inline-block; }
+.pg-key-prev { width: 16px; border-top: 2px dashed var(--muted); display: inline-block; }
+.pg-legend .pg-prev-txt { color: var(--muted); }
+
+@media (max-width: 900px) {
+  .pg-controls { grid-template-columns: repeat(2, minmax(0, auto)); }
+  .pg-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pg-scales { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pg-charts .sr-chart-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .pg-controls { grid-template-columns: minmax(0, 1fr); }
+  .pg-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pg-scales, .pg-charts .sr-chart-row { grid-template-columns: minmax(0, 1fr); }
+}
