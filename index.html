@@ -532,6 +532,7 @@
                 <li><a href="#res-pwfs30" title="R2. Extending the Pyramid reconstruction to 500 modes">R2: 500-mode Pyramid</a></li>
                 <li><a href="#res-lab" title="R3. Laboratory-like conditions">R3: 9 layers + noise</a></li>
                 <li><a href="#res-summary" title="Summary">Summary</a></li>
+                <li><a href="#res-cleaner" title="Cleaner experiments">Cleaner experiments</a></li>
               </ul>
             </li>
             <li>
@@ -1692,6 +1693,56 @@
               The nine-layer profile is ours (the paper gives \(r_0\), \(L_0\), the number of layers and the effective wind,
               not the layers). The optical gains of AR(p) + WFS are probed without noise.
             </p>
+
+            <!-- ===== Cleaner experiments ===== -->
+            <h3 class="subsection-title" id="res-cleaner">Cleaner experiments</h3>
+            <p>
+              The R3 atmosphere on the hardware of this page: nine frozen-flow layers at an effective 34&nbsp;m/s,
+              \(r_0 = 15\)&nbsp;cm, \(L_0 = 30\)&nbsp;m and photon noise (about \(2.3\times10^5\) photons per frame), with the
+              10&times;10 DM (101 actuators), the 10&times;10 Pyramid WFS and its 60-mode calibration reconstructor. AR(p) + WFS
+              predicts and PO4AO observes and commands the same \(N = 60\) modes. Same protocol as R1&ndash;R3: turbulence step at
+              frame 20, seed 101, loop delay of 2 frames, same photon-noise realization for every controller.
+            </p>
+            <div class="table-container">
+              <table class="table param-table stage-table is-fullwidth">
+                <thead><tr><th>Controller (9 layers, photon noise, 10&times;10 DM, 60 modes)</th><th>Residual RMS, frames 30&ndash;199 [nm]</th><th>Strehl, frames 30&ndash;199</th><th>Residual RMS, frames 150&ndash;199 [nm]</th><th>Strehl, frames 150&ndash;199</th></tr></thead>
+                <tbody>
+                  <tr><td>Oracle (ideal)</td><td>148.4</td><td>0.25</td><td>143.7</td><td>0.27</td></tr>
+                  <tr><td>Integrator, tuned \(g\)</td><td>209.3</td><td>0.08</td><td>200.6</td><td>0.10</td></tr>
+                  <tr><td>AR(1) + WFS</td><td>295.6</td><td>0.02</td><td>296.8</td><td>0.02</td></tr>
+                  <tr><td>AR(2) + WFS</td><td>264.1</td><td>0.03</td><td>263.9</td><td>0.03</td></tr>
+                  <tr><td>AR(3) + WFS</td><td>263.8</td><td>0.03</td><td>263.4</td><td>0.03</td></tr>
+                  <tr><td><strong>PO4AO</strong></td><td><strong>206.2</strong></td><td><strong>0.09</strong></td><td><strong>194.7</strong></td><td><strong>0.11</strong></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="is-size-7">
+              Residual RMS [nm] and Strehl (PSF, 790&nbsp;nm), seed 101. Tuned integrator gain: \(g\) = 1.2 (the fixed
+              \(g = 0.4\) of D5&ndash;D6 gives 240.0&nbsp;nm). Bold: lowest residual of a realizable controller.
+            </p>
+            <p>
+              <strong>Reading.</strong>
+            </p>
+            <ul>
+              <li><strong>PO4AO is the best realizable controller, but only just.</strong> It is 3.1&nbsp;nm below the tuned
+                integrator over frames 30&ndash;199 and 5.9&nbsp;nm over frames 150&ndash;199, on one test sequence and one trained
+                policy: not yet a significant difference.</li>
+              <li><strong>The 60-mode sensor limits every controller.</strong> With the R3 hardware (30&times;30 Pyramid,
+                500 modes) PO4AO was 18&ndash;22&nbsp;nm below the tuned integrator; here all realizable controllers stay near
+                195&ndash;265&nbsp;nm, as in R1.</li>
+              <li><strong>The damped predictors fail again</strong> with fast turbulence: AR(p) + WFS stays above 263&nbsp;nm.</li>
+              <li><strong>The fitting limit is high on the 10&times;10 DM</strong>: the oracle reaches 148&nbsp;nm, against
+                27&nbsp;nm on the 60&times;60 DM of R3.</li>
+            </ul>
+            <figure class="my-5">
+              <video class="method-video" autoplay loop muted playsinline controls preload="metadata">
+                <source src="./static/videos/results/cleaner-dm10-pwfs10-9layers-noise.mp4" type="video/mp4">
+              </video>
+              <figcaption class="figure-caption">
+                <strong>Figure 19.</strong> Nine layers at an effective 34&nbsp;m/s with photon noise, 10&times;10 DM,
+                10&times;10 Pyramid, 60 modes. Same layout as Figures 17 and 18 (oracle, AR(1&ndash;3) + WFS and PO4AO).
+              </figcaption>
+            </figure>
           </div>
         </section>
 
