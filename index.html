@@ -520,9 +520,25 @@
                     <li><a href="#dec-cl" title="D5–D6: Closed-loop control">D5&ndash;D6: Closed loop</a></li>
                   </ul>
                 </li>
+                <li><a href="#ao-po4ao" title="Learned Control: PO4AO">Learned Control: PO4AO</a></li>
               </ul>
             </li>
-            <li><a href="#results"><span class="icon is-small"><i class="fas fa-chart-line"></i></span>Results</a></li>
+            <li>
+              <a href="#results"><span class="icon is-small"><i class="fas fa-chart-line"></i></span>Results</a>
+              <ul>
+                <li><a href="#res-60modes" title="R1. PO4AO with the Pyramid of this page (60-mode reconstruction)">R1: 60-mode Pyramid</a></li>
+                <li><a href="#res-pwfs30" title="R2. Extending the Pyramid reconstruction to 500 modes">R2: 500-mode Pyramid</a></li>
+                <li><a href="#res-lab" title="R3. Laboratory-like conditions">R3: 9 layers + noise</a></li>
+                <li><a href="#res-summary" title="Summary">Summary</a></li>
+              </ul>
+            </li>
+            <li>
+              <a href="#appendix"><span class="icon is-small"><i class="fas fa-paperclip"></i></span>Appendix</a>
+              <ul>
+                <li><a href="#app-r1" title="A. R1 videos: PO4AO with the 60-mode Pyramid reconstruction">A. R1 videos</a></li>
+              </ul>
+            </li>
+            <li><a href="#references"><span class="icon is-small"><i class="fas fa-book"></i></span>References</a></li>
             <li><a href="#bibtex"><span class="icon is-small"><i class="fas fa-quote-right"></i></span>BibTeX</a></li>
           </ul>
           <a href="#top" class="back-to-top"><i class="fas fa-arrow-up"></i>&nbsp; Back to top</a>
@@ -1319,6 +1335,82 @@
               </table>
             </div>
 
+            <!-- ===== Learned control: PO4AO ===== -->
+            <h3 class="subsection-title" id="ao-po4ao">Learned Control: PO4AO</h3>
+            <p>
+              PO4AO (<em>Policy Optimization for Adaptive Optics</em>) [<a href="#ref-1">1</a>, <a href="#ref-2">2</a>] is a model-based reinforcement-learning controller. It learns, from closed-loop WFS data only, a model
+              of how the measurements evolve and a policy that chooses the DM commands. It never sees the
+              ground-truth phase and uses no turbulence model. We implemented it on the OOPAO plant of this page and
+              run it exactly where the integrator and AR(3) + WFS act in D5&ndash;D6: same Pyramid WFS, reconstructor,
+              DM and 2-frame loop delay.
+            </p>
+
+            <h5 class="minor-title">Observation, action and reward</h5>
+            <p>
+              The WFS data \(\mathbf{y}_t\) are reconstructed in the first \(N\) KL modes and projected back
+              to the DM space with the calibration reconstructor \(R_N\), where \(D\) is the interaction matrix and
+              \(P_N\) the projection onto the \(N\) modes. The policy adds a differential command \(\Delta\mathbf{u}_t\) to
+              a leaky integration, and the state \(\mathbf{x}_t\) holds the last \(n_h\) observations and actions:
+            </p>
+            <div class="equation">
+              \[
+                R_N = (D\,P_N)^{\dagger},\qquad
+                \mathbf{o}_t = R_N\,\mathbf{y}_t,\qquad
+                \mathbf{u}_t = l\,\mathbf{u}_{t-1} + \Delta\mathbf{u}_t,\qquad
+                \mathbf{x}_t = (\mathbf{o}_t,\dots,\mathbf{o}_{t-n_h},\,\Delta\mathbf{u}_{t-1},\dots,\Delta\mathbf{u}_{t-n_h}),\qquad
+                r_t = -\|\mathbf{o}_{t+1}\|^2 - \alpha\,\|\Delta\mathbf{u}_t\|^2 .
+              \]
+            </div>
+            <p>
+              The reward only uses what the sensor reports: the policy is trained to make the next reconstructed
+              residual small, with a penalty \(\alpha\) on large actions.
+            </p>
+
+            <h5 class="minor-title">Models and training</h5>
+            <p>
+              Both networks work on images of the DM actuator grid (11&times;11 for the 10&times;10 DM, 61&times;61
+              for the 60&times;60 DM). The <em>dynamics model</em> is an ensemble of five 3-layer fully convolutional
+              networks that predict \(\mathbf{o}_{t+1}\) from the state. The <em>policy</em> is a 3-layer fully
+              convolutional network whose output is filtered onto the same KL modes, \(\pi_\theta(\mathbf{x}_t) =
+              P_N F_\theta(\mathbf{x}_t)\). Training alternates data collection and updates. Twenty warm-up episodes
+              run a noisy integrator (Gaussian noise decreasing from 2&nbsp;% to 1&nbsp;% of the DM stroke). Then
+              every episode is run with the current policy, followed by 30 gradient steps on the dynamics and 15 on
+              the policy. The policy is optimized by propagating the predicted reward through the dynamics ensemble
+              over a planning horizon of \(L = 4\) frames. Episodes are 500 frames of continuous frozen-flow turbulence on
+              training screens that are never used for testing. A policy is trained for 160 episodes (80&nbsp;000
+              frames), which takes 10&ndash;40 minutes on one GPU depending on the DM size.
+            </p>
+
+            <h5 class="minor-title">Number of modes</h5>
+            <p>
+              In Nousiainen et al. (2024) [<a href="#ref-2">2</a>] the same \(N\) defines both the reconstruction \(R_N\) and the action
+              filter \(P_N\) (about 300&ndash;400 KL modes on a 24&times;24 DM): the policy only commands modes it can
+              observe. We follow this rule everywhere except in one deliberate test (<a href="#res-60modes">R1</a>),
+              where the action space follows the number of predicted modes of this page (96 / 500) while the
+              Pyramid reconstructs 60 modes.
+            </p>
+
+            <div class="table-container">
+              <table class="table param-table is-fullwidth">
+                <thead><tr><th>Hyperparameter</th><th>Nousiainen et al. (2024) [<a href="#ref-2">2</a>], Table 1</th><th>This work</th></tr></thead>
+                <tbody>
+                  <tr><td>Episode length</td><td>500 frames</td><td>500 frames</td></tr>
+                  <tr><td>Warm-up</td><td>20 episodes, noise 2&nbsp;% &rarr; 1&nbsp;% of max stroke</td><td>same (Gaussian noise, KL-filtered)</td></tr>
+                  <tr><td>Reward action penalty \(\alpha\)</td><td>0.1</td><td>0.1</td></tr>
+                  <tr><td>Gradient steps after warm-up (dynamics / policy)</td><td>300 / 150</td><td>300 / 150</td></tr>
+                  <tr><td>Gradient steps per episode (dynamics / policy)</td><td>30 / 15</td><td>30 / 15</td></tr>
+                  <tr><td>Mini-batch size</td><td>32</td><td>32</td></tr>
+                  <tr><td>History length \(n_h\)</td><td>32 frames</td><td>32 frames</td></tr>
+                  <tr><td>Planning horizon \(L\)</td><td>4 frames</td><td>4 frames</td></tr>
+                  <tr><td>Replay buffer / warm-up buffer</td><td>20 / 20 episodes, warm-up sampled 20&nbsp;%</td><td>same</td></tr>
+                  <tr><td>Networks</td><td>3-layer fully convolutional</td><td>3-layer fully convolutional, 3&times;3 kernels, 64 filters, LeakyReLU; 5 dynamics models (public code)</td></tr>
+                  <tr><td>Optimizer</td><td>Adam</td><td>Adam, learning rate 10<sup>&minus;3</sup></td></tr>
+                  <tr><td>Leak \(l\)</td><td>&ldquo;near one, e.g. 0.99&rdquo;</td><td>0.99</td></tr>
+                  <tr><td>Training length</td><td>converged after about 80 episodes</td><td>160 episodes (20 warm-up + 140)</td></tr>
+                </tbody>
+              </table>
+            </div>
+
           </div>
         </section>
 
@@ -1326,61 +1418,292 @@
         <section class="content-section" id="results">
           <h2 class="title section-title">Results</h2>
           <div class="content">
-            <!-- REPLACE: results intro -->
             <p>
-              Summarize the experimental setup and the main findings shown in the videos below.
+              We evaluate PO4AO in closed loop against the AR(p) + WFS predictors of D5&ndash;D6, with
+              the protocol of the <a href="#ao-decoupling">Progressive Decoupling</a> section: a single turbulence
+              step (zero for 20 frames, then seed 101), a loop delay of 2 frames (the DM at frame \(k\) is set from
+              WFS data up to \(k-2\)) and steady-state means over frames 30&ndash;199. Three experiments change one
+              thing at a time: <a href="#res-60modes">R1</a> keeps the Pyramid WFS of this page (60-mode
+              reconstruction), <a href="#res-pwfs30">R2</a> uses a finer Pyramid that reconstructs 500 modes, and
+              <a href="#res-lab">R3</a> moves to the laboratory-like conditions of Nousiainen et al. (2024) [<a href="#ref-2">2</a>]: nine
+              fast layers and photon noise.
+            </p>
+            <ul>
+              <li><strong>Oracle</strong>: ideal fit of \(\phi(t)\) with every DM mode. Reference only, as in D1&ndash;D6.</li>
+              <li><strong>AR(p) + WFS</strong>, \(p = 1, 2, 3\): the AR(3) + WFS controller of D5&ndash;D6 (pseudo-open loop,
+                update factor 0.1), also run with AR(1) and AR(2), predicting \(N\) KL modes (96 on the 10&times;10 DM, 500 on
+                the 60&times;60 DM). Each mode uses a fixed optical gain, measured by pushing it &plusmn;1&nbsp;nm on the DM during
+                closed-loop operation, instead of the amplitude-dependent correction of D5&ndash;D6.</li>
+              <li><strong>PO4AO</strong>: <a href="#ao-po4ao">described above</a>, trained on each configuration with
+                the same 2-frame loop delay.</li>
+            </ul>
+            <p>
+              The videos follow the layout of D1&ndash;D6 (oracle, AR(1&ndash;3) + WFS and PO4AO). Each number comes from one test sequence and one trained policy per configuration,
+              so no error bars are given yet.
+            </p>
+
+            <!-- ===== R1 ===== -->
+            <h3 class="subsection-title" id="res-60modes">R1. PO4AO with the Pyramid of this page (60-mode reconstruction)</h3>
+            <p>
+              The sensor and reconstructor are those of D5&ndash;D6: Pyramid WFS with 10&times;10 subapertures (160
+              signals) and the 60-mode calibration reconstructor. The predictors and the PO4AO action space use the
+              number of predicted modes of this page, \(N = 96\) on the 10&times;10 DM and \(N = 500\) on the 60&times;60 DM.
+              Two atmospheres are compared: the single layer of this page (10&nbsp;m/s, coherence time
+              \(\tau_0 = 4.7\)&nbsp;ms) and a two-layer atmosphere with the same \(r_0 = 0.15\)&nbsp;m, 70&nbsp;% of the
+              turbulence at the ground at 10&nbsp;m/s and 30&nbsp;% at 10&nbsp;km at 40&nbsp;m/s, with perpendicular winds
+              (\(\tau_0 = 2.1\)&nbsp;ms).
+            </p>
+            <div class="table-container">
+              <table class="table param-table stage-table is-fullwidth">
+                <thead>
+                  <tr><th>Controller</th><th>1 layer, 10&times;10 DM (<em>N</em> = 96)</th><th>1 layer, 60&times;60 DM (<em>N</em> = 500)</th><th>2 layers, 10&times;10 DM (<em>N</em> = 96)</th><th>2 layers, 60&times;60 DM (<em>N</em> = 500)</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>Oracle (ideal)</td><td>142.7 / 0.27</td><td>27.9 / 0.95</td><td>142.2 / 0.28</td><td>28.5 / 0.95</td></tr>
+                  <tr><td>AR(1) + WFS</td><td>204.9 / 0.09</td><td>206.6 / 0.09</td><td>240.0 / 0.04</td><td>241.1 / 0.04</td></tr>
+                  <tr><td>AR(2) + WFS</td><td>199.4 / 0.10</td><td>201.3 / 0.10</td><td>220.0 / 0.06</td><td>221.4 / 0.06</td></tr>
+                  <tr><td>AR(3) + WFS</td><td>199.5 / 0.10</td><td>201.4 / 0.10</td><td>219.9 / 0.06</td><td>221.2 / 0.06</td></tr>
+                  <tr><td><strong>PO4AO</strong></td><td><strong>191.9 / 0.13</strong></td><td>213.3 / 0.09</td><td><strong>184.0 / 0.13</strong></td><td>232.1 / 0.07</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="is-size-7">
+              Residual RMS [nm] / Strehl (PSF, 790&nbsp;nm), steady-state means over frames 30&ndash;199 (seed 101).
+            </p>
+            <p>
+              <strong>Reading R1.</strong>
+            </p>
+            <ul>
+              <li><strong>The 60&times;60 DM brings nothing in closed loop.</strong> The oracle drops from 142&nbsp;nm to
+                28&nbsp;nm, but every realizable controller stays near 185&ndash;240&nbsp;nm, as in D5&ndash;D6: the loop only
+                knows the 60 reconstructed modes.</li>
+              <li><strong>Extra predicted modes do not help AR(p) + WFS.</strong> The results are the same with 60, 96
+                or 500 predicted modes. The modes beyond 60 never receive a measurement, so their estimate stays at zero.</li>
+              <li><strong>On the 10&times;10 DM, PO4AO gives the lowest residual</strong> in both atmospheres (191.9 vs
+                199.4&nbsp;nm for the best AR(p) + WFS with one layer, 184.0 vs 219.9&nbsp;nm with two layers). The margin grows
+                with the faster two-layer atmosphere, where there is more temporal error to predict.</li>
+              <li><strong>Observation and action must use the same modes.</strong> With \(N = 500\) on the 60&times;60 DM,
+                PO4AO commands 440 modes it never observes and degrades (213&ndash;232&nbsp;nm). Nousiainen et al. (2024)
+                [<a href="#ref-2">2</a>] use the same number of modes for the observation and for the action; R2 does the same.</li>
+            </ul>
+            <p>
+              With a 60-mode sensor, the closed-loop residual is set by sensing (about 190&nbsp;nm), not by the DM or by
+              the controller. The closed-loop videos of the four configurations are in <a href="#app-r1">Appendix A</a>.
+            </p>
+
+            <!-- ===== R2 ===== -->
+            <h3 class="subsection-title" id="res-pwfs30">R2. Extending the Pyramid reconstruction to 500 modes</h3>
+            <p>
+              R1 shows that the sensor, not the DM, limits the loop. R2 changes only the sensor: the Pyramid WFS now has
+              30&times;30 subapertures (4 pixels per subaperture on the 120-pixel pupil, 1416 signals) and a 500-mode
+              calibration reconstructor, matching the 500 modes predicted on the 60&times;60 DM. The interaction matrix
+              stays well conditioned (condition number 7.8, against 6.2 for 60 modes on the 10&times;10 Pyramid) and a
+              frame costs the same simulation time. The atmosphere is the single layer of this page. PO4AO now observes
+              and commands the same 500 modes, and AR(p) + WFS predicts the same 500 modes, all of them measured.
+            </p>
+            <div class="table-container">
+              <table class="table param-table stage-table is-fullwidth">
+                <thead><tr><th>Controller (single layer, 60&times;60 DM)</th><th>Pyramid 10&times;10, 60-mode reconstruction</th><th>Pyramid 30&times;30, 500-mode reconstruction</th></tr></thead>
+                <tbody>
+                  <tr><td>Oracle (ideal)</td><td>27.9 / 0.95</td><td>27.9 / 0.95</td></tr>
+                  <tr><td>AR(1) + WFS</td><td>206.6 / 0.09</td><td>141.5 / 0.37</td></tr>
+                  <tr><td>AR(2) + WFS</td><td>201.3 / 0.10</td><td>115.2 / 0.48</td></tr>
+                  <tr><td>AR(3) + WFS</td><td>201.4 / 0.10</td><td>114.9 / 0.48</td></tr>
+                  <tr><td><strong>PO4AO</strong></td><td>213.3 / 0.09</td><td><strong>69.7 / 0.74</strong></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="is-size-7">
+              Residual RMS [nm] / Strehl, frames 30&ndash;199. Left column: R1 configuration (PO4AO with 500 actions on 60 observed modes).
+            </p>
+            <p>
+              <strong>Reading R2.</strong>
+            </p>
+            <ul>
+              <li><strong>The sensor was the bottleneck.</strong> With the 500 modes measured, the closed-loop residual of
+                PO4AO drops by about a factor of three (213&nbsp;&rarr;&nbsp;70&nbsp;nm) and its Strehl rises from 0.09 to 0.74, with
+                the same DM and the same atmosphere.</li>
+              <li><strong>PO4AO converges fast.</strong> It reaches 69.7&nbsp;nm in about 7&nbsp;ms and keeps the DM flat
+                before the step.</li>
+              <li><strong>AR(p) + WFS is limited by its damped update.</strong> All 500 modes are now measured and the
+                predictors improve (201&nbsp;&rarr;&nbsp;115&nbsp;nm), but moving 10&nbsp;% of the way to the prediction each
+                frame makes them slow (still converging at 43&nbsp;ms) and lagging: they settle near 105&nbsp;nm over frames
+                150&ndash;199.</li>
+            </ul>
+            <figure class="my-5">
+              <video class="method-video" autoplay loop muted playsinline controls preload="metadata">
+                <source src="./static/videos/results/r2-dm60-pwfs30-1layer.mp4" type="video/mp4">
+              </video>
+              <figcaption class="figure-caption">
+                <strong>Figure 17.</strong> R2, single layer, 60&times;60 DM, 30&times;30 Pyramid with a 500-mode
+                reconstruction. PO4AO converges in about 7&nbsp;ms to 69.7&nbsp;nm (Strehl 0.74) and keeps the DM flat
+                before the step. AR(2)/AR(3) + WFS are still converging at the end of the clip (about 100&nbsp;nm).
+              </figcaption>
+            </figure>
+
+            <!-- ===== R3 ===== -->
+            <h3 class="subsection-title" id="res-lab">R3. Laboratory-like conditions: nine layers, 34&nbsp;m/s and photon noise</h3>
+            <p>
+              R3 keeps the R2 hardware and adopts the conditions of the GHOST experiments of Nousiainen et al. (2024)
+              [<a href="#ref-2">2</a>]: \(r_0 = 15\)&nbsp;cm, \(L_0 = 30\)&nbsp;m, nine frozen-flow layers with an effective wind
+              speed of 34&nbsp;m/s (3.4 times faster than R2), and photon noise (about \(2.3\times10^5\) photons per frame,
+              close to the \(1.9\times10^5\) counts of the paper). The paper does not give the individual layers, so we use
+              the profile below. PO4AO is retrained in these conditions.
+            </p>
+            <div class="table-container">
+              <table class="table param-table is-fullwidth">
+                <thead><tr><th>Layer</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th></tr></thead>
+                <tbody>
+                  <tr><td>Altitude [km]</td><td>0</td><td>0.6</td><td>1.2</td><td>2.5</td><td>5</td><td>8</td><td>12</td><td>16</td><td>20</td></tr>
+                  <tr><td>Fraction of \(C_n^2\)</td><td>0.40</td><td>0.10</td><td>0.08</td><td>0.08</td><td>0.10</td><td>0.08</td><td>0.08</td><td>0.05</td><td>0.03</td></tr>
+                  <tr><td>Wind speed [m/s]</td><td>16.0</td><td>18.1</td><td>20.1</td><td>24.1</td><td>36.1</td><td>60.2</td><td>80.2</td><td>50.2</td><td>30.1</td></tr>
+                  <tr><td>Wind direction [&deg;]</td><td>0</td><td>40</td><td>80</td><td>120</td><td>160</td><td>200</td><td>240</td><td>280</td><td>320</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="table-container">
+              <table class="table param-table stage-table is-fullwidth">
+                <thead><tr><th>Controller (9 layers, photon noise)</th><th>Residual RMS, frames 30&ndash;199 [nm]</th><th>Strehl, frames 30&ndash;199</th><th>Residual RMS, frames 150&ndash;199 [nm]</th><th>Strehl, frames 150&ndash;199</th></tr></thead>
+                <tbody>
+                  <tr><td>Oracle (ideal)</td><td>27.3</td><td>0.95</td><td>27.7</td><td>0.95</td></tr>
+                  <tr><td>AR(1) + WFS</td><td>341.2</td><td>0.03</td><td>348.4</td><td>0.03</td></tr>
+                  <tr><td>AR(2) + WFS</td><td>269.2</td><td>0.05</td><td>271.6</td><td>0.04</td></tr>
+                  <tr><td>AR(3) + WFS</td><td>269.8</td><td>0.05</td><td>273.5</td><td>0.04</td></tr>
+                  <tr><td><strong>PO4AO</strong></td><td><strong>77.7</strong></td><td><strong>0.69</strong></td><td><strong>74.1</strong></td><td><strong>0.71</strong></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="is-size-7">
+              Residual RMS [nm] and Strehl (PSF, 790&nbsp;nm), seed 101, same photon-noise realization for every controller.
+            </p>
+            <p>
+              <strong>Reading R3.</strong>
+            </p>
+            <ul>
+              <li><strong>PO4AO copes with fast turbulence and photon noise.</strong> It settles at 74.1&nbsp;nm over frames
+                150&ndash;199 (Strehl 0.71), 3.7 times lower than the best AR(p) + WFS (271.6&nbsp;nm).</li>
+              <li><strong>The damped predictors fail.</strong> With turbulence 3.4 times faster, the lag of the
+                10&nbsp;% update dominates and AR(p) + WFS stays above 269&nbsp;nm.</li>
+              <li><strong>Convergence is slower than in R2</strong> (about 20&nbsp;ms instead of 7&nbsp;ms): with fast
+                turbulence and noisy measurements, PO4AO needs more frames to settle.</li>
+            </ul>
+            <figure class="my-5">
+              <video class="method-video" autoplay loop muted playsinline controls preload="metadata">
+                <source src="./static/videos/results/r3-dm60-pwfs30-9layers-noise.mp4" type="video/mp4">
+              </video>
+              <figcaption class="figure-caption">
+                <strong>Figure 18.</strong> R3, nine layers at an effective 34&nbsp;m/s with photon noise, 60&times;60 DM,
+                30&times;30 Pyramid, 500 modes. PO4AO needs about 20&nbsp;ms to converge and settles near 74&nbsp;nm
+                (Strehl 0.71). AR(p) + WFS cannot follow the turbulence with the damped update and stays above 270&nbsp;nm.
+              </figcaption>
+            </figure>
+
+            <!-- ===== Summary ===== -->
+            <h3 class="subsection-title" id="res-summary">Summary</h3>
+            <div class="table-container">
+              <table class="table param-table stage-table is-fullwidth">
+                <thead><tr><th>Configuration</th><th>Oracle</th><th>Best AR(p) + WFS</th><th>PO4AO</th></tr></thead>
+                <tbody>
+                  <tr><td>R1: Pyramid 10&times;10 (60 modes), 1 layer, 10&times;10 DM</td><td>142.7</td><td>199.4</td><td><strong>191.9</strong></td></tr>
+                  <tr><td>R1: Pyramid 10&times;10 (60 modes), 2 layers, 10&times;10 DM</td><td>142.2</td><td>219.9</td><td><strong>184.0</strong></td></tr>
+                  <tr><td>R1: Pyramid 10&times;10 (60 modes), 1 layer, 60&times;60 DM</td><td>27.9</td><td>201.3</td><td>213.3 (<em>N</em> = 500)</td></tr>
+                  <tr><td>R2: Pyramid 30&times;30 (500 modes), 1 layer, 60&times;60 DM</td><td>27.9</td><td>114.9</td><td><strong>69.7</strong></td></tr>
+                  <tr><td>R3: Pyramid 30&times;30 (500 modes), 9 layers + photon noise, 60&times;60 DM</td><td>27.3</td><td>269.2</td><td><strong>77.7</strong></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="is-size-7">Residual RMS [nm], frames 30&ndash;199, seed 101, loop delay 2 frames.</p>
+            <h5 class="minor-title">What we learned</h5>
+            <ol>
+              <li><strong>With the 60-mode Pyramid reconstruction of this page, the loop is sensing-limited.</strong>
+                Every controller ends near 185&ndash;240&nbsp;nm, whatever the DM (10&times;10 or 60&times;60) and the number of
+                predicted modes (60, 96 or 500). PO4AO is still the best realizable controller on the 10&times;10 DM, more
+                so in the faster two-layer atmosphere.</li>
+              <li><strong>A policy must observe the modes it commands.</strong> PO4AO commanding 500 modes while observing
+                60 degrades (R1). Observing and commanding the same 500 modes, as Nousiainen et al. (2024) [<a href="#ref-2">2</a>]
+                use the same number of modes for both, it reaches the best residual (R2).</li>
+              <li><strong>Extending the Pyramid reconstruction to 500 modes is what makes the 60&times;60 DM useful in
+                closed loop.</strong> The residual drops about three times (&asymp;&nbsp;200&nbsp;&rarr;&nbsp;70&nbsp;nm, Strehl
+                0.1&nbsp;&rarr;&nbsp;0.74) at the same simulation cost.</li>
+              <li><strong>In laboratory-like conditions PO4AO makes the difference.</strong> With nine layers at
+                34&nbsp;m/s and photon noise, PO4AO keeps 74&nbsp;nm (Strehl 0.71), while the damped AR(p) + WFS predictors fail
+                (above 269&nbsp;nm).</li>
+            </ol>
+            <p class="is-size-7">
+              <strong>Limitations.</strong> One test sequence and one trained policy per configuration (no error bars yet).
+              The nine-layer profile is ours (the paper gives \(r_0\), \(L_0\), the number of layers and the effective wind,
+              not the layers). The optical gains of AR(p) + WFS are probed without noise.
             </p>
           </div>
+        </section>
 
-          <!-- ---- 2-column video grid ---- -->
-          <h3 class="subsection-title">Comparison with Baselines</h3>
-          <!-- REPLACE: video paths and labels. Each .column holds one video. -->
-          <div class="columns is-mobile is-multiline video-grid">
-            <div class="column is-half-tablet is-full-mobile">
-              <video autoplay loop muted playsinline preload="metadata">
-                <source src="./static/videos/results/baseline.mp4" type="video/mp4">
-              </video>
-              <p class="video-label">Baseline</p>
-            </div>
-            <div class="column is-half-tablet is-full-mobile">
-              <video autoplay loop muted playsinline preload="metadata">
-                <source src="./static/videos/results/ours.mp4" type="video/mp4">
-              </video>
-              <p class="video-label">Ours</p>
-            </div>
-          </div>
-
-          <!-- ---- 3-column video grid ---- -->
-          <h3 class="subsection-title">Qualitative Results</h3>
-          <!-- REPLACE: video paths and labels. Add more .column blocks to
-               create extra rows (they wrap automatically). -->
-          <div class="columns is-mobile is-multiline video-grid">
-            <div class="column is-one-third-tablet is-full-mobile">
-              <video autoplay loop muted playsinline preload="metadata">
-                <source src="./static/videos/results/result1.mp4" type="video/mp4">
-              </video>
-              <p class="video-label">Scene 1</p>
-            </div>
-            <div class="column is-one-third-tablet is-full-mobile">
-              <video autoplay loop muted playsinline preload="metadata">
-                <source src="./static/videos/results/result2.mp4" type="video/mp4">
-              </video>
-              <p class="video-label">Scene 2</p>
-            </div>
-            <div class="column is-one-third-tablet is-full-mobile">
-              <video autoplay loop muted playsinline preload="metadata">
-                <source src="./static/videos/results/result3.mp4" type="video/mp4">
-              </video>
-              <p class="video-label">Scene 3</p>
-            </div>
-          </div>
-
+        <!-- ===================== APPENDIX ===================== -->
+        <section class="content-section" id="appendix">
+          <h2 class="title section-title">Appendix</h2>
           <div class="content">
-            <!-- REPLACE: discussion of results (or delete) -->
+            <h3 class="subsection-title" id="app-r1">A. R1 videos: PO4AO with the 60-mode Pyramid reconstruction</h3>
             <p>
-              Discuss what the videos show, point out failure cases of baselines, and mention any
-              quantitative results (you can add a Bulma <code>table</code> here).
+              Closed-loop videos of the four configurations of <a href="#res-60modes">R1</a> (results in its table). Same
+              layout as D1&ndash;D6: true phase over the oracle residual, then the DM correction over the residual of
+              AR(1), AR(2), AR(3) + WFS and PO4AO, and the six metrics below. In all four the loop is limited by the
+              60-mode Pyramid reconstruction.
             </p>
+            <figure class="my-5">
+              <video class="method-video" autoplay loop muted playsinline controls preload="metadata">
+                <source src="./static/videos/appendix/r1-dm10-1layer-n96.mp4" type="video/mp4">
+              </video>
+              <figcaption class="figure-caption">
+                <strong>Figure A1.</strong> R1, single layer of this page, 10&times;10 DM, 60-mode Pyramid
+                reconstruction, \(N = 96\). Top: true phase over the oracle residual, then the DM correction over the
+                residual of AR(1), AR(2), AR(3) + WFS and PO4AO. Bottom: the six metrics of D1&ndash;D6. PO4AO settles at
+                191.9&nbsp;nm, AR(2) and AR(3) + WFS at 199&nbsp;nm.
+              </figcaption>
+            </figure>
+            <figure class="my-5">
+              <video class="method-video" autoplay loop muted playsinline controls preload="metadata">
+                <source src="./static/videos/appendix/r1-dm60-1layer-n500.mp4" type="video/mp4">
+              </video>
+              <figcaption class="figure-caption">
+                <strong>Figure A2.</strong> R1, single layer, 60&times;60 DM, 60-mode Pyramid reconstruction, \(N = 500\).
+                The oracle reaches 27.9&nbsp;nm, but the closed-loop residuals stay at the 10&times;10 level: AR(2)/AR(3) +
+                WFS 201&nbsp;nm, PO4AO 213&nbsp;nm, since it commands 500 modes and observes 60.
+              </figcaption>
+            </figure>
+            <figure class="my-5">
+              <video class="method-video" autoplay loop muted playsinline controls preload="metadata">
+                <source src="./static/videos/appendix/r1-dm10-2layers-n96.mp4" type="video/mp4">
+              </video>
+              <figcaption class="figure-caption">
+                <strong>Figure A3.</strong> R1, two layers (10 + 40&nbsp;m/s), 10&times;10 DM, \(N = 96\). The faster
+                atmosphere separates the controllers: PO4AO converges in a few milliseconds and settles at 184.0&nbsp;nm,
+                while AR(2)/AR(3) + WFS reach 220&nbsp;nm.
+              </figcaption>
+            </figure>
+            <figure class="my-5">
+              <video class="method-video" autoplay loop muted playsinline controls preload="metadata">
+                <source src="./static/videos/appendix/r1-dm60-2layers-n500.mp4" type="video/mp4">
+              </video>
+              <figcaption class="figure-caption">
+                <strong>Figure A4.</strong> R1, two layers, 60&times;60 DM, \(N = 500\). Same limitation as Figure A2: the
+                oracle reaches 28.5&nbsp;nm while the loop stays sensor-limited. PO4AO with 500 actions on 60
+                observed modes ends at 232.1&nbsp;nm.
+              </figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <!-- ===================== REFERENCES ===================== -->
+        <section class="content-section" id="references">
+          <h2 class="title section-title">References</h2>
+          <div class="content">
+            <ol>
+              <li id="ref-1">J. Nousiainen, C. Rajani, M. Kasper, et al., &ldquo;Toward on-sky adaptive optics control using
+                reinforcement learning: model-based policy optimization for adaptive optics,&rdquo;
+                <em>Astronomy &amp; Astrophysics</em> 664, A71 (2022).</li>
+              <li id="ref-2">J. Nousiainen, B. Engler, M. Kasper, C. Rajani, T. Helin, C. T. Heritier, S. P. Quanz and
+                A. M. Glauser, &ldquo;Laboratory experiments of model-based reinforcement learning for adaptive optics
+                control,&rdquo; <a href="https://arxiv.org/abs/2401.00242" target="_blank" rel="noopener">arXiv:2401.00242</a> (2024).</li>
+            </ol>
           </div>
         </section>
 
