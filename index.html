@@ -426,7 +426,6 @@
       .content p { text-align: left; }
     }
   </style>
-  <link rel="stylesheet" href="./static/css/samplerun.css">
   <link rel="stylesheet" href="./static/css/playground.css">
 </head>
 
@@ -532,7 +531,6 @@
                 <li><a href="#res-60modes" title="R1. PO4AO with the Pyramid of this page (60-mode reconstruction)">R1: 60-mode Pyramid</a></li>
                 <li><a href="#res-pwfs30" title="R2. Extending the Pyramid reconstruction to 500 modes">R2: 500-mode Pyramid</a></li>
                 <li><a href="#res-lab" title="R3. Laboratory-like conditions">R3: 9 layers + noise</a></li>
-                <li><a href="#res-samplerun" title="Frame by frame: R2 and R3">Frame by frame</a></li>
                 <li><a href="#res-summary" title="Summary">Summary</a></li>
               </ul>
             </li>
@@ -1069,7 +1067,7 @@
               camera shows what a real controller would measure: photon noise changes this image, not the oracle.
             </p>
             <figure class="my-5">
-              <div class="samplerun" id="playground" data-src="./static/playground/">
+              <div class="pg-box" id="playground" data-src="./static/playground/">
                 <p class="sr-noscript">This interactive figure needs JavaScript.</p>
               </div>
               <figcaption class="figure-caption">
@@ -1465,6 +1463,11 @@
             </p>
             <ul>
               <li><strong>Oracle</strong>: ideal fit of \(\phi(t)\) with every DM mode. Reference only, as in D1&ndash;D6.</li>
+              <li><strong>Integrator, tuned gain</strong>: the integrator of D5&ndash;D6, \(\mathbf{c} \leftarrow \mathbf{c} + g\,\mathrm{fit}(\hat\phi_{res,WFS})\),
+                with its gain tuned for each configuration instead of the fixed \(g = 0.4\) of D5&ndash;D6. Every gain of a grid
+                runs the same step protocol on three other turbulence screens (seeds 31&ndash;33); the gain with the lowest mean
+                residual is kept and run once on the test sequence (seed 101). The tuned gains (0.9&ndash;1.5) are given under each
+                table.</li>
               <li><strong>AR(p) + WFS</strong>, \(p = 1, 2, 3\): the AR(3) + WFS controller of D5&ndash;D6 (pseudo-open loop,
                 update factor 0.1), also run with AR(1) and AR(2), predicting \(N\) KL modes (96 on the 10&times;10 DM, 500 on
                 the 60&times;60 DM). Each mode uses a fixed optical gain, measured by pushing it &plusmn;1&nbsp;nm on the DM during
@@ -1495,6 +1498,7 @@
                 </thead>
                 <tbody>
                   <tr><td>Oracle (ideal)</td><td>142.7 / 0.27</td><td>27.9 / 0.95</td><td>142.2 / 0.28</td><td>28.5 / 0.95</td></tr>
+                  <tr><td>Integrator, tuned \(g\)</td><td>192.9 / 0.12</td><td><strong>195.9 / 0.11</strong></td><td>189.0 / 0.13</td><td><strong>191.9 / 0.12</strong></td></tr>
                   <tr><td>AR(1) + WFS</td><td>204.9 / 0.09</td><td>206.6 / 0.09</td><td>240.0 / 0.04</td><td>241.1 / 0.04</td></tr>
                   <tr><td>AR(2) + WFS</td><td>199.4 / 0.10</td><td>201.3 / 0.10</td><td>220.0 / 0.06</td><td>221.4 / 0.06</td></tr>
                   <tr><td>AR(3) + WFS</td><td>199.5 / 0.10</td><td>201.4 / 0.10</td><td>219.9 / 0.06</td><td>221.2 / 0.06</td></tr>
@@ -1503,7 +1507,8 @@
               </table>
             </div>
             <p class="is-size-7">
-              Residual RMS [nm] / Strehl (PSF, 790&nbsp;nm), steady-state means over frames 30&ndash;199 (seed 101).
+              Residual RMS [nm] / Strehl (PSF, 790&nbsp;nm), steady-state means over frames 30&ndash;199 (seed 101). Bold: lowest
+              residual of a realizable controller. Tuned integrator gains, left to right: \(g\) = 1.2, 1.2, 1.5, 1.5.
             </p>
             <p>
               <strong>Reading R1.</strong>
@@ -1514,11 +1519,14 @@
                 knows the 60 reconstructed modes.</li>
               <li><strong>Extra predicted modes do not help AR(p) + WFS.</strong> The results are the same with 60, 96
                 or 500 predicted modes. The modes beyond 60 never receive a measurement, so their estimate stays at zero.</li>
-              <li><strong>On the 10&times;10 DM, PO4AO gives the lowest residual</strong> in both atmospheres (191.9 vs
-                199.4&nbsp;nm for the best AR(p) + WFS with one layer, 184.0 vs 219.9&nbsp;nm with two layers). The margin grows
-                with the faster two-layer atmosphere, where there is more temporal error to predict.</li>
+              <li><strong>On the 10&times;10 DM, PO4AO gives the lowest residual, but the tuned integrator is close.</strong>
+                With one layer the two are tied (191.9 vs 192.9&nbsp;nm, a 1&nbsp;nm gap on one test sequence); with two layers
+                PO4AO is 5&nbsp;nm lower (184.0 vs 189.0&nbsp;nm). The gaps to the best AR(p) + WFS are larger (199.4 and
+                219.9&nbsp;nm). The margin grows with the faster two-layer atmosphere, where there is more temporal error to
+                predict.</li>
               <li><strong>Observation and action must use the same modes.</strong> With \(N = 500\) on the 60&times;60 DM,
-                PO4AO commands 440 modes it never observes and degrades (213&ndash;232&nbsp;nm). Nousiainen et al. (2024)
+                PO4AO commands 440 modes it never observes and degrades (213&ndash;232&nbsp;nm), behind the tuned integrator
+                (195.9 and 191.9&nbsp;nm). Nousiainen et al. (2024)
                 [<a href="#ref-2">2</a>] use the same number of modes for the observation and for the action; R2 does the same.</li>
             </ul>
             <p>
@@ -1541,6 +1549,7 @@
                 <thead><tr><th>Controller (single layer, 60&times;60 DM)</th><th>Pyramid 10&times;10, 60-mode reconstruction</th><th>Pyramid 30&times;30, 500-mode reconstruction</th></tr></thead>
                 <tbody>
                   <tr><td>Oracle (ideal)</td><td>27.9 / 0.95</td><td>27.9 / 0.95</td></tr>
+                  <tr><td>Integrator, tuned \(g\)</td><td><strong>195.9 / 0.11</strong></td><td><strong>69.7 / 0.74</strong></td></tr>
                   <tr><td>AR(1) + WFS</td><td>206.6 / 0.09</td><td>141.5 / 0.37</td></tr>
                   <tr><td>AR(2) + WFS</td><td>201.3 / 0.10</td><td>115.2 / 0.48</td></tr>
                   <tr><td>AR(3) + WFS</td><td>201.4 / 0.10</td><td>114.9 / 0.48</td></tr>
@@ -1550,6 +1559,7 @@
             </div>
             <p class="is-size-7">
               Residual RMS [nm] / Strehl, frames 30&ndash;199. Left column: R1 configuration (PO4AO with 500 actions on 60 observed modes).
+              Bold: lowest residual of a realizable controller. Tuned integrator gains: \(g\) = 1.2 (left), 0.9 (right).
             </p>
             <p>
               <strong>Reading R2.</strong>
@@ -1560,6 +1570,9 @@
                 the same DM and the same atmosphere.</li>
               <li><strong>PO4AO converges fast.</strong> It reaches 69.7&nbsp;nm in about 7&nbsp;ms and keeps the DM flat
                 before the step.</li>
+              <li><strong>A tuned integrator matches PO4AO.</strong> With \(g = 0.9\) the integrator reaches 69.7&nbsp;nm
+                (Strehl 0.74), the same as PO4AO; over frames 150&ndash;199 it is 69.0&nbsp;nm against 68.8&nbsp;nm. With the 500
+                modes measured and a single slow layer, a well-tuned integrator already does what PO4AO does.</li>
               <li><strong>AR(p) + WFS is limited by its damped update.</strong> All 500 modes are now measured and the
                 predictors improve (201&nbsp;&rarr;&nbsp;115&nbsp;nm), but moving 10&nbsp;% of the way to the prediction each
                 frame makes them slow (still converging at 43&nbsp;ms) and lagging: they settle near 105&nbsp;nm over frames
@@ -1601,6 +1614,7 @@
                 <thead><tr><th>Controller (9 layers, photon noise)</th><th>Residual RMS, frames 30&ndash;199 [nm]</th><th>Strehl, frames 30&ndash;199</th><th>Residual RMS, frames 150&ndash;199 [nm]</th><th>Strehl, frames 150&ndash;199</th></tr></thead>
                 <tbody>
                   <tr><td>Oracle (ideal)</td><td>27.3</td><td>0.95</td><td>27.7</td><td>0.95</td></tr>
+                  <tr><td>Integrator, tuned \(g\)</td><td>96.0</td><td>0.56</td><td>95.8</td><td>0.56</td></tr>
                   <tr><td>AR(1) + WFS</td><td>341.2</td><td>0.03</td><td>348.4</td><td>0.03</td></tr>
                   <tr><td>AR(2) + WFS</td><td>269.2</td><td>0.05</td><td>271.6</td><td>0.04</td></tr>
                   <tr><td>AR(3) + WFS</td><td>269.8</td><td>0.05</td><td>273.5</td><td>0.04</td></tr>
@@ -1610,6 +1624,7 @@
             </div>
             <p class="is-size-7">
               Residual RMS [nm] and Strehl (PSF, 790&nbsp;nm), seed 101, same photon-noise realization for every controller.
+              Tuned integrator gain: \(g\) = 0.9.
             </p>
             <p>
               <strong>Reading R3.</strong>
@@ -1617,6 +1632,10 @@
             <ul>
               <li><strong>PO4AO copes with fast turbulence and photon noise.</strong> It settles at 74.1&nbsp;nm over frames
                 150&ndash;199 (Strehl 0.71), 3.7 times lower than the best AR(p) + WFS (271.6&nbsp;nm).</li>
+              <li><strong>PO4AO also beats the tuned integrator.</strong> The integrator (\(g = 0.9\)) settles at 95.8&nbsp;nm
+                (Strehl 0.56) over frames 150&ndash;199; PO4AO is 21.7&nbsp;nm lower (18.3&nbsp;nm over frames 30&ndash;199). Unlike R2,
+                the turbulence is 3.4 times faster and the measurements are noisy, consistent with PO4AO gaining where there is
+                temporal error and noise. This is one test sequence and one trained policy.</li>
               <li><strong>The damped predictors fail.</strong> With turbulence 3.4 times faster, the lag of the
                 10&nbsp;% update dominates and AR(p) + WFS stays above 269&nbsp;nm.</li>
               <li><strong>Convergence is slower than in R2</strong> (about 20&nbsp;ms instead of 7&nbsp;ms): with fast
@@ -1633,41 +1652,17 @@
               </figcaption>
             </figure>
 
-            <!-- ===== Frame by frame (sample-run player) ===== -->
-            <h3 class="subsection-title" id="res-samplerun">Frame by frame: R2 and R3</h3>
-            <p>
-              Figures&nbsp;17 and 18 show every controller at once. The player below steps through the same runs for one
-              controller at a time: changing the controller keeps the frame, so the turbulence \(\varphi_k\) stays the same and
-              only the DM correction, the residual \(e_k\) and the star image change. The star image is the PSF at 790&nbsp;nm
-              accumulated since the turbulence starts, which shows what the Strehl ratios of the tables mean for an observer.
-            </p>
-            <figure class="my-5">
-              <div class="samplerun" id="samplerun" data-src="./static/samplerun/" data-configs="r2,r3">
-                <p class="sr-noscript">This interactive figure needs JavaScript. Figures 17 and 18 show the same runs as videos.</p>
-              </div>
-              <figcaption class="figure-caption">
-                <strong>Figure 19.</strong> One closed-loop run of R2 and R3, frame by frame: seed 101, turbulence on from
-                frame 20, loop delay 2 frames, frames 14&ndash;63 (1&nbsp;ms per frame). The turbulence and the DM correction share
-                one color scale and the residuals of the three controllers share another, so they can be compared directly
-                (values beyond the scale are clipped). The star image is normalized to the diffraction-limited peak and shown on a
-                logarithmic scale over &plusmn;32&nbsp;\(\lambda/D\); its Strehl is that of the long exposure, transient included.
-                The oracle is the ideal fit of \(\varphi_k\) with every DM mode, a reference and not a controller. The numbers
-                next to the controllers are the steady-state means of the R2 and R3 tables (frames 30&ndash;199). Use
-                &larr;&nbsp;&rarr; to step one frame, or click and drag on the curves.
-              </figcaption>
-            </figure>
-
             <!-- ===== Summary ===== -->
             <h3 class="subsection-title" id="res-summary">Summary</h3>
             <div class="table-container">
               <table class="table param-table stage-table is-fullwidth">
-                <thead><tr><th>Configuration</th><th>Oracle</th><th>Best AR(p) + WFS</th><th>PO4AO</th></tr></thead>
+                <thead><tr><th>Configuration</th><th>Oracle</th><th>Tuned integrator</th><th>Best AR(p) + WFS</th><th>PO4AO</th></tr></thead>
                 <tbody>
-                  <tr><td>R1: Pyramid 10&times;10 (60 modes), 1 layer, 10&times;10 DM</td><td>142.7</td><td>199.4</td><td><strong>191.9</strong></td></tr>
-                  <tr><td>R1: Pyramid 10&times;10 (60 modes), 2 layers, 10&times;10 DM</td><td>142.2</td><td>219.9</td><td><strong>184.0</strong></td></tr>
-                  <tr><td>R1: Pyramid 10&times;10 (60 modes), 1 layer, 60&times;60 DM</td><td>27.9</td><td>201.3</td><td>213.3 (<em>N</em> = 500)</td></tr>
-                  <tr><td>R2: Pyramid 30&times;30 (500 modes), 1 layer, 60&times;60 DM</td><td>27.9</td><td>114.9</td><td><strong>69.7</strong></td></tr>
-                  <tr><td>R3: Pyramid 30&times;30 (500 modes), 9 layers + photon noise, 60&times;60 DM</td><td>27.3</td><td>269.2</td><td><strong>77.7</strong></td></tr>
+                  <tr><td>R1: Pyramid 10&times;10 (60 modes), 1 layer, 10&times;10 DM</td><td>142.7</td><td>192.9</td><td>199.4</td><td><strong>191.9</strong></td></tr>
+                  <tr><td>R1: Pyramid 10&times;10 (60 modes), 2 layers, 10&times;10 DM</td><td>142.2</td><td>189.0</td><td>219.9</td><td><strong>184.0</strong></td></tr>
+                  <tr><td>R1: Pyramid 10&times;10 (60 modes), 1 layer, 60&times;60 DM</td><td>27.9</td><td><strong>195.9</strong></td><td>201.3</td><td>213.3 (<em>N</em> = 500)</td></tr>
+                  <tr><td>R2: Pyramid 30&times;30 (500 modes), 1 layer, 60&times;60 DM</td><td>27.9</td><td><strong>69.7</strong></td><td>114.9</td><td><strong>69.7</strong></td></tr>
+                  <tr><td>R3: Pyramid 30&times;30 (500 modes), 9 layers + photon noise, 60&times;60 DM</td><td>27.3</td><td>96.0</td><td>269.2</td><td><strong>77.7</strong></td></tr>
                 </tbody>
               </table>
             </div>
@@ -1676,20 +1671,24 @@
             <ol>
               <li><strong>With the 60-mode Pyramid reconstruction of this page, the loop is sensing-limited.</strong>
                 Every controller ends near 185&ndash;240&nbsp;nm, whatever the DM (10&times;10 or 60&times;60) and the number of
-                predicted modes (60, 96 or 500). PO4AO is still the best realizable controller on the 10&times;10 DM, more
-                so in the faster two-layer atmosphere.</li>
+                predicted modes (60, 96 or 500). PO4AO gives the lowest residual on the 10&times;10 DM, but a tuned integrator
+                is within 1&nbsp;nm with one layer and 5&nbsp;nm with two layers.</li>
               <li><strong>A policy must observe the modes it commands.</strong> PO4AO commanding 500 modes while observing
                 60 degrades (R1). Observing and commanding the same 500 modes, as Nousiainen et al. (2024) [<a href="#ref-2">2</a>]
                 use the same number of modes for both, it reaches the best residual (R2).</li>
               <li><strong>Extending the Pyramid reconstruction to 500 modes is what makes the 60&times;60 DM useful in
                 closed loop.</strong> The residual drops about three times (&asymp;&nbsp;200&nbsp;&rarr;&nbsp;70&nbsp;nm, Strehl
-                0.1&nbsp;&rarr;&nbsp;0.74) at the same simulation cost.</li>
+                0.1&nbsp;&rarr;&nbsp;0.74) at the same simulation cost, for the tuned integrator as for PO4AO, which tie there.</li>
               <li><strong>In laboratory-like conditions PO4AO makes the difference.</strong> With nine layers at
-                34&nbsp;m/s and photon noise, PO4AO keeps 74&nbsp;nm (Strehl 0.71), while the damped AR(p) + WFS predictors fail
-                (above 269&nbsp;nm).</li>
+                34&nbsp;m/s and photon noise, PO4AO keeps 74&nbsp;nm (Strehl 0.71), against 95.8&nbsp;nm (Strehl 0.56) for the tuned
+                integrator, while the damped AR(p) + WFS predictors fail (above 269&nbsp;nm).</li>
+              <li><strong>A well-tuned integrator is the baseline to beat.</strong> It ties with PO4AO in R2, is within a few
+                nanometers on the 10&times;10 DM, and is better whenever PO4AO commands modes it does not observe (R1, 60&times;60
+                DM). The clear advantage of PO4AO appears with fast turbulence and photon noise (R3).</li>
             </ol>
             <p class="is-size-7">
               <strong>Limitations.</strong> One test sequence and one trained policy per configuration (no error bars yet).
+              The integrator gain is tuned on three other screens of the same protocol (seeds 31&ndash;33).
               The nine-layer profile is ours (the paper gives \(r_0\), \(L_0\), the number of layers and the effective wind,
               not the layers). The optical gains of AR(p) + WFS are probed without noise.
             </p>
@@ -1909,7 +1908,6 @@
       });
     })();
   </script>
-  <script defer src="./static/js/samplerun.js"></script>
   <script defer src="./static/js/playground.js"></script>
 </body>
 </html>
