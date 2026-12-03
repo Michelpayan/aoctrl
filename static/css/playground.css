@@ -3,6 +3,8 @@
 /* ---- base widget styles (box, buttons, image panels, color scales, play bar, charts, tooltip) ---- */
 
 .pg-box { border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px 12px; background: var(--bg); }
+.pg-box:focus { outline: none; }
+.pg-box:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .pg-box .sr-noscript { color: var(--muted); font-size: 0.92rem; }
 
 /* controls: one row above the content they scope */
@@ -78,7 +80,7 @@
 :root { --pg-cur: #257de0; }
 :root[data-theme="dark"] { --pg-cur: #338ced; }
 
-.pg-controls { display: grid; grid-template-columns: repeat(4, minmax(0, auto)); gap: 8px 22px; justify-content: start; margin-bottom: 12px; }
+.pg-controls { display: grid; grid-template-columns: repeat(5, minmax(0, auto)); gap: 8px 22px; justify-content: start; margin-bottom: 12px; }
 .pg-controls .sr-group { flex-direction: column; align-items: flex-start; gap: 4px; }
 .pg-controls .sr-group-label { font-weight: 600; color: var(--heading); }
 .pg-controls .pg-btns { display: inline-flex; flex-wrap: wrap; gap: 5px; }

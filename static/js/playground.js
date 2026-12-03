@@ -9,21 +9,22 @@
   var BASE = root.getAttribute('data-src') || './static/playground/';
   var BASE_FPS = 6, SPEEDS = [0.5, 1, 2];
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var GROUPS = [['r0', 'Turbulence r₀'], ['wind', 'Wind speed'], ['noise', 'Star (photon noise)'], ['delay', 'Oracle delay']];
+  var GROUPS = [['ctrl', 'Controller'], ['r0', 'Turbulence r₀'], ['wind', 'Wind speed'], ['noise', 'Star (photon noise)'], ['delay', 'Oracle delay']];
   var LABELS = {
+    ctrl: function (v) { return v === 'int' ? 'Integrator (tuned gain)' : 'Oracle (ideal)'; },
     r0: function (v) { return Math.round(v * 100) + ' cm' + (v <= 0.08 ? ' · strong' : v >= 0.25 ? ' · calm' : ''); },
     wind: function (v) { return v + ' m/s'; },
     noise: function (v) { return v ? 'mag ' + v : 'no noise'; },
     delay: function (v) { return v + (v === 1 ? ' frame' : ' frames'); }
   };
   var METRIC = {
-    residual_rms_nm: ['Residual RMS', 'nm'], strehl_psf: ['Strehl, 790 nm', ''],
+    residual_rms_nm: ['Residual RMS', 'nm'], strehl_psf: ['Strehl', ''],
     prediction_error_nm: ['Prediction error', 'nm'], spatial_prediction_rmse_nm: ['Spatial prediction RMSE', 'nm'],
     dm_fitting_error_nm: ['DM fitting error', 'nm'], command_max_nm: ['Max actuator command', 'nm']
   };
 
   var D = null;
-  var sel = { r0: 0.15, wind: 10, noise: 0, delay: 0 };        // default: the oracle of the videos
+  var sel = { ctrl: 'oracle', r0: 0.15, wind: 10, noise: 0, delay: 0 };        // default: the oracle of the videos
   var prev = null;
   var st = { j: 0, playing: false, speed: 1, hover: null, autoplayed: false, visible: false, ready: false };
 
@@ -36,8 +37,11 @@
   function rk(s) { return 'r' + Math.round(s.r0 * 100) + '_w' + Math.round(s.wind) + '_d' + s.delay; }
   function tk(s) { return 'r' + Math.round(s.r0 * 100) + '_w' + Math.round(s.wind); }
   function ck(s) { return rk(s) + '_n' + s.noise; }
-  function desc(s) { return 'r₀ ' + Math.round(s.r0 * 100) + ' cm · ' + s.wind + ' m/s · ' + LABELS.noise(s.noise) + ' · delay ' + s.delay; }
-  function same(a, b) { return a && b && a.r0 === b.r0 && a.wind === b.wind && a.noise === b.noise && a.delay === b.delay; }
+  function isInt(s) { return s.ctrl === 'int'; }
+  function RUN(s) { return isInt(s) ? D.int[ck(s)] : D.runs[rk(s)]; }    // the oracle does not read the sensor: no noise key
+  function ctrlName(s) { return isInt(s) ? 'integrator g = ' + RUN(s).gain.toFixed(1) : 'oracle'; }
+  function desc(s) { return ctrlName(s) + ' · r₀ ' + Math.round(s.r0 * 100) + ' cm · ' + s.wind + ' m/s · ' + LABELS.noise(s.noise) + ' · delay ' + s.delay; }
+  function same(a, b) { return a && b && a.ctrl === b.ctrl && a.r0 === b.r0 && a.wind === b.wind && a.noise === b.noise && a.delay === b.delay; }
   function digits(m) { return m === 'strehl_psf' ? 2 : 0; }
   var SHORT = { residual_rms_nm: 'Residual RMS', strehl_psf: 'Strehl', prediction_error_nm: 'prediction error',
                 spatial_prediction_rmse_nm: 'spatial prediction RMSE', dm_fitting_error_nm: 'DM fitting error', command_max_nm: 'max actuator command' };
@@ -45,6 +49,12 @@
 
   // ------------------------------------------------------------------ static skeleton (filled once the data is loaded)
   root.textContent = '';
+  root.tabIndex = 0;                                            // focusable, so ← → and Space work after a click anywhere in it
+  root.setAttribute('aria-label', 'Oracle playground: ← → step frames, Space plays or pauses');
+  root.addEventListener('pointerdown', function (e) {
+    var tag = (e.target.tagName || '').toLowerCase();
+    if (tag !== 'button' && tag !== 'input') root.focus({ preventScroll: true });
+  });
   var controls = el('div', 'pg-controls');
   var btns = {};
   root.appendChild(controls);
@@ -66,7 +76,7 @@
     act: panel('DM actuators', '11×11', 'pixelated'),
     dm: panel('DM correction', 'M uₖ'),
     res: panel('Residual wavefront', 'eₖ'),
-    psf: panel('Star image, 790 nm', 'long exposure', 'psf')
+    psf: panel('Star image', 'long exposure', 'psf')
   };
   root.appendChild(grid);
 
@@ -122,9 +132,9 @@
       var key = g[0], box = el('div', 'sr-group'); box.setAttribute('role', 'group'); box.setAttribute('aria-label', g[1]);
       box.appendChild(el('span', 'sr-group-label', g[1]));
       var b = el('div', 'pg-btns'); btns[key] = {};
-      D.params[key].forEach(function (v) {
+      (key === 'ctrl' ? (D.int ? ['oracle', 'int'] : ['oracle']) : D.params[key]).forEach(function (v) {
         var x = el('button', 'sr-btn', LABELS[key](v)); x.type = 'button';
-        x.addEventListener('click', function () { var s = Object.assign({}, sel); s[key] = v; choose(s); });
+        x.addEventListener('click', function () { var s = Object.assign({}, want || sel); s[key] = v; choose(s); });   // build on a pending choice, so quick clicks add up
         btns[key][v] = x; b.appendChild(x);
       });
       box.appendChild(b); controls.appendChild(box);
@@ -148,6 +158,8 @@
     return imgCache[url];
   }
   function urls(s) {
+    if (isInt(s)) return { turb: BASE + 'turb_' + tk(s) + '.png', cam: BASE + 'icam_' + ck(s) + '.png', act: BASE + 'iact_' + ck(s) + '.png',
+                           dm: BASE + 'idm_' + ck(s) + '.png', res: BASE + 'ires_' + ck(s) + '.png', psf: BASE + 'ipsf_' + ck(s) + '.png' };
     return { turb: BASE + 'turb_' + tk(s) + '.png', cam: BASE + 'cam_' + ck(s) + '.png', act: BASE + 'act_' + rk(s) + '.png',
              dm: BASE + 'dm_' + rk(s) + '.png', res: BASE + 'res_' + rk(s) + '.png', psf: BASE + 'psf_' + rk(s) + '.png' };
   }
@@ -180,10 +192,10 @@
   function renderFrame() {
     if (!st.ready) return;
     var j = st.j, k = D.frames[j], t = k - D.k_on, on = k >= D.k_on;
-    var R = D.runs[rk(sel)], u = urls(sel);
+    var R = RUN(sel), u = urls(sel);
     Object.keys(P).forEach(function (key) { setSprite(P[key], u[key], j, cellSize(key)); });
     P.turb.val.textContent = on ? fmt(D.turb[tk(sel)].rms[j], 0) + ' nm RMS' : 'turbulence off';
-    P.cam.val.textContent = '~' + thousands(D.cams[ck(sel)].photons) + ' photons/frame';
+    P.cam.val.textContent = '~' + thousands(isInt(sel) ? R.photons : D.cams[ck(sel)].photons) + ' photons/frame';
     P.act.val.textContent = 'max ' + fmt(R.series.command_max_nm[j], 0) + ' nm';
     P.dm.val.textContent = fmt(R.dm_rms[j], 0) + ' nm RMS';
     P.res.val.textContent = fmt(R.res_rms[j], 0) + ' nm RMS';
@@ -229,7 +241,7 @@
   function compact(v) { return v >= 10000 ? Math.round(v / 1000) + 'k' : String(+v.toFixed(2)); }
   function drawChart(m) {
     var cv = CV[m].cv; if (!st.ready || !cv.clientWidth) return;
-    var cur = D.runs[rk(sel)].series[m], old = prev ? D.runs[rk(prev)].series[m] : null;
+    var cur = RUN(sel).series[m], old = prev ? RUN(prev).series[m] : null;
     var ctx = prep(cv), S = scalesFor(cv, m, cur, old);
     var ink = cssVar('--muted'), line = cssVar('--border'), text = cssVar('--text'), surf = cssVar('--bg'), col = cssVar('--pg-cur');
     ctx.font = '10.5px ' + getComputedStyle(document.body).fontFamily; ctx.lineWidth = 1;
@@ -268,10 +280,10 @@
     tip.textContent = '';
     var k = D.frames[j], unit = METRIC[m][1] ? ' ' + METRIC[m][1] : '';
     tip.appendChild(el('div', 'sr-tip-head', METRIC[m][0] + ' · frame ' + k + ' · t = ' + signed(k - D.k_on) + ' ms'));
-    var r1 = el('div', 'sr-tip-row'); r1.appendChild(el('span', 'pg-key-cur')); r1.appendChild(el('b', null, fmt(D.runs[rk(sel)].series[m][j], digits(m)) + unit));
+    var r1 = el('div', 'sr-tip-row'); r1.appendChild(el('span', 'pg-key-cur')); r1.appendChild(el('b', null, fmt(RUN(sel).series[m][j], digits(m)) + unit));
     r1.appendChild(el('span', null, 'current')); tip.appendChild(r1);
     if (prev) {
-      var r2 = el('div', 'sr-tip-row'); r2.appendChild(el('span', 'pg-key-prev')); r2.appendChild(el('b', null, fmt(D.runs[rk(prev)].series[m][j], digits(m)) + unit));
+      var r2 = el('div', 'sr-tip-row'); r2.appendChild(el('span', 'pg-key-prev')); r2.appendChild(el('b', null, fmt(RUN(prev).series[m][j], digits(m)) + unit));
       r2.appendChild(el('span', null, 'previous')); tip.appendChild(r2);
     }
     tip.style.display = 'block';
@@ -290,30 +302,32 @@
 
   // ------------------------------------------------------------------ state
   function syncButtons() {
-    if (D) GROUPS.forEach(function (g) { D.params[g[0]].forEach(function (v) { btns[g[0]][v].setAttribute('aria-pressed', String(sel[g[0]] === v)); }); });
+    if (D) GROUPS.forEach(function (g) { Object.keys(btns[g[0]] || {}).forEach(function (k) { btns[g[0]][k].setAttribute('aria-pressed', String(String(sel[g[0]]) === k)); }); });
     SPEEDS.forEach(function (sp) { speedBtns[sp].setAttribute('aria-pressed', String(sp === st.speed)); });
     toggle.textContent = '';
     var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', '0 0 14 14');
     var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     path.setAttribute('d', st.playing ? 'M2 1h3.5v12H2zM8.5 1H12v12H8.5z' : 'M3 1l10 6-10 6z');
     svg.appendChild(path); toggle.appendChild(svg); toggle.setAttribute('aria-label', st.playing ? 'Pause' : 'Play');
-    legCurTxt.textContent = 'current: ' + desc(sel);
+    legCurTxt.textContent = 'current: ' + (D ? desc(sel) : '');
     legPrev.style.display = prev ? '' : 'none';
-    if (prev) legPrevTxt.textContent = 'previous: ' + desc(prev);
+    if (prev && D) legPrevTxt.textContent = 'previous: ' + desc(prev);
   }
   function setFrame(j) { st.j = j; renderFrame(); }
-  var pending = 0;
+  var pending = 0, want = null;                                 // want: the selection being loaded
   function choose(s) {
-    if (same(s, sel) && st.ready) return;
+    if (same(s, sel) && st.ready) { want = null; ++pending; root.classList.remove('is-loading'); return; }
     var ticket = ++pending, u = urls(s);
+    want = s;
     root.classList.add('is-loading');
     Promise.all(Object.keys(u).map(function (k) { return loadImg(u[k]); })).then(function () {
       if (ticket !== pending) return;
+      want = null;
       if (st.ready && !same(s, sel)) prev = Object.assign({}, sel);
       sel = s; st.ready = true;
       root.classList.remove('is-loading'); loading.style.display = 'none';
       syncButtons(); renderFrame(); maybeAutoplay();
-    }).catch(function (err) { loading.style.display = ''; loading.textContent = 'This setting could not be loaded (' + err.message + ').'; root.classList.remove('is-loading'); });
+    }).catch(function (err) { if (ticket !== pending) return; want = null; loading.style.display = ''; loading.textContent = 'This setting could not be loaded (' + err.message + ').'; root.classList.remove('is-loading'); });
   }
 
   // ------------------------------------------------------------------ playback
