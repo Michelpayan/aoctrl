@@ -1697,50 +1697,140 @@
             <!-- ===== Cleaner experiments ===== -->
             <h3 class="subsection-title" id="res-cleaner">Cleaner experiments</h3>
             <p>
-              The R3 atmosphere on the hardware of this page: nine frozen-flow layers at an effective 34&nbsp;m/s,
-              \(r_0 = 15\)&nbsp;cm, \(L_0 = 30\)&nbsp;m and photon noise (about \(2.3\times10^5\) photons per frame), with the
-              10&times;10 DM (101 actuators), the 10&times;10 Pyramid WFS and its 60-mode calibration reconstructor. AR(p) + WFS
-              predicts and PO4AO observes and commands the same \(N = 60\) modes. Same protocol as R1&ndash;R3: turbulence step at
-              frame 20, seed 101, loop delay of 2 frames, same photon-noise realization for every controller.
+              The R3 atmosphere (nine frozen-flow layers at an effective 34&nbsp;m/s, \(r_0 = 15\)&nbsp;cm, \(L_0 = 30\)&nbsp;m,
+              photon noise with about \(2.3\times10^5\) photons per frame) with three DM and Pyramid resolutions. Only the DM,
+              the Pyramid and the number of reconstructed modes change; the turbulence of the test sequence is identical in the
+              three columns. AR(p) + WFS predicts and PO4AO observes and commands the reconstructed modes. Same protocol as
+              R1&ndash;R3: turbulence step at frame 20, seed 101, loop delay of 2 frames.
             </p>
             <div class="table-container">
               <table class="table param-table stage-table is-fullwidth">
-                <thead><tr><th>Controller (9 layers, photon noise, 10&times;10 DM, 60 modes)</th><th>Residual RMS, frames 30&ndash;199 [nm]</th><th>Strehl, frames 30&ndash;199</th><th>Residual RMS, frames 150&ndash;199 [nm]</th><th>Strehl, frames 150&ndash;199</th></tr></thead>
+                <thead><tr><th>Controller (9 layers, photon noise)</th><th>10&times;10 DM (101 act.), Pyramid 10&times;10, 60 modes</th><th>20&times;20 DM (357 act.), Pyramid 20&times;20, 250 modes</th><th>60&times;60 DM (2965 act.), Pyramid 30&times;30, 500 modes (R3)</th></tr></thead>
                 <tbody>
-                  <tr><td>Oracle (ideal)</td><td>148.4</td><td>0.25</td><td>143.7</td><td>0.27</td></tr>
-                  <tr><td>Integrator, tuned \(g\)</td><td>209.3</td><td>0.08</td><td>200.6</td><td>0.10</td></tr>
-                  <tr><td>AR(1) + WFS</td><td>295.6</td><td>0.02</td><td>296.8</td><td>0.02</td></tr>
-                  <tr><td>AR(2) + WFS</td><td>264.1</td><td>0.03</td><td>263.9</td><td>0.03</td></tr>
-                  <tr><td>AR(3) + WFS</td><td>263.8</td><td>0.03</td><td>263.4</td><td>0.03</td></tr>
-                  <tr><td><strong>PO4AO</strong></td><td><strong>206.2</strong></td><td><strong>0.09</strong></td><td><strong>194.7</strong></td><td><strong>0.11</strong></td></tr>
+                  <tr><td>Oracle (ideal)</td><td>148.4 / 0.25</td><td>82.5 / 0.65</td><td>27.3 / 0.95</td></tr>
+                  <tr><td>Integrator, tuned \(g\)</td><td>209.3 / 0.08</td><td>115.5 / 0.44</td><td>96.0 / 0.56</td></tr>
+                  <tr><td>AR(1) + WFS</td><td>295.6 / 0.02</td><td>164.0 / 0.19</td><td>341.2 / 0.03</td></tr>
+                  <tr><td>AR(2) + WFS</td><td>264.1 / 0.03</td><td>138.1 / 0.30</td><td>269.2 / 0.05</td></tr>
+                  <tr><td>AR(3) + WFS</td><td>263.8 / 0.03</td><td>665.5 / 0.04</td><td>269.8 / 0.05</td></tr>
+                  <tr><td><strong>PO4AO</strong></td><td><strong>206.2 / 0.09</strong></td><td><strong>106.0 / 0.51</strong></td><td><strong>77.7 / 0.69</strong></td></tr>
                 </tbody>
               </table>
             </div>
             <p class="is-size-7">
-              Residual RMS [nm] and Strehl (PSF, 790&nbsp;nm), seed 101. Tuned integrator gain: \(g\) = 1.2 (the fixed
-              \(g = 0.4\) of D5&ndash;D6 gives 240.0&nbsp;nm). Bold: lowest residual of a realizable controller.
+              Residual RMS [nm] / Strehl (PSF, 790&nbsp;nm), frames 30&ndash;199, seed 101. Bold: lowest residual of a realizable
+              controller. Tuned integrator gains, left to right: \(g\) = 1.2, 1, 0.9. Frames 150&ndash;199: tuned integrator 200.6, 114.0, 95.8&nbsp;nm,
+              PO4AO 194.7, 101.2, 74.1&nbsp;nm.
             </p>
             <p>
               <strong>Reading.</strong>
             </p>
             <ul>
-              <li><strong>PO4AO is the best realizable controller, but only just.</strong> It is 3.1&nbsp;nm below the tuned
-                integrator over frames 30&ndash;199 and 5.9&nbsp;nm over frames 150&ndash;199, on one test sequence and one trained
-                policy: not yet a significant difference.</li>
-              <li><strong>The 60-mode sensor limits every controller.</strong> With the R3 hardware (30&times;30 Pyramid,
-                500 modes) PO4AO was 18&ndash;22&nbsp;nm below the tuned integrator; here all realizable controllers stay near
-                195&ndash;265&nbsp;nm, as in R1.</li>
-              <li><strong>The damped predictors fail again</strong> with fast turbulence: AR(p) + WFS stays above 263&nbsp;nm.</li>
-              <li><strong>The fitting limit is high on the 10&times;10 DM</strong>: the oracle reaches 148&nbsp;nm, against
-                27&nbsp;nm on the 60&times;60 DM of R3.</li>
+              <li><strong>Resolution dominates.</strong> From 60 to 250 modes the oracle drops from 148 to 83&nbsp;nm and every
+                realizable controller roughly halves its residual: the tuned integrator from 209 to 116&nbsp;nm, PO4AO from 206 to
+                106&nbsp;nm (Strehl 0.09&nbsp;&rarr;&nbsp;0.51).</li>
+              <li><strong>The margin of PO4AO over the tuned integrator grows with resolution</strong>: 3.1, 9.5 and 18.3&nbsp;nm over
+                frames 30&ndash;199 (5.9, 12.8 and 21.7&nbsp;nm over frames 150&ndash;199). With 60 modes the loop is limited by sensing
+                and the two controllers are close; with more measured modes PO4AO has more to gain.</li>
+              <li><strong>The damped predictors stay behind the integrator</strong>, and AR(3) + WFS becomes unstable on the
+                20&times;20 system (665&nbsp;nm, still growing at the end of the run); AR(2) + WFS is the best predictor there
+                (138&nbsp;nm).</li>
+              <li>One test sequence and one trained policy per configuration (no error bars yet).</li>
             </ul>
             <figure class="my-5">
               <video class="method-video" autoplay loop muted playsinline controls preload="metadata">
                 <source src="./static/videos/results/cleaner-dm10-pwfs10-9layers-noise.mp4" type="video/mp4">
               </video>
               <figcaption class="figure-caption">
-                <strong>Figure 19.</strong> Nine layers at an effective 34&nbsp;m/s with photon noise, 10&times;10 DM,
-                10&times;10 Pyramid, 60 modes. Same layout as Figures 17 and 18 (oracle, AR(1&ndash;3) + WFS and PO4AO).
+                <strong>Figure 19.</strong> Nine layers with photon noise, 10&times;10 DM, 10&times;10 Pyramid, 60 modes. Same layout
+                as Figures 17 and 18 (oracle, AR(1&ndash;3) + WFS and PO4AO).
+              </figcaption>
+            </figure>
+            <figure class="my-5">
+              <video class="method-video" autoplay loop muted playsinline controls preload="metadata">
+                <source src="./static/videos/results/cleaner-dm20-pwfs20-9layers-noise.mp4" type="video/mp4">
+              </video>
+              <figcaption class="figure-caption">
+                <strong>Figure 20.</strong> Same atmosphere and noise, 20&times;20 DM, 20&times;20 Pyramid, 250 modes. AR(3) + WFS
+                is already unstable before the turbulence step (about 640&nbsp;nm on photon noise alone, frames 15&ndash;19) and
+                does not recover; PO4AO settles near 101&nbsp;nm (Strehl 0.53).
+              </figcaption>
+            </figure>
+            <h4 class="subsubsection-title" id="res-cleaner-r0">\(r_0\) sweep: videos</h4>
+            <p>
+              The two configurations above with \(r_0\) = 16, 12, 9 and 5&nbsp;cm (at 500&nbsp;nm); everything else is unchanged
+              (9 layers, photon noise, the same test screen, loop delay 2 frames). PO4AO is retrained and the integrator gain retuned
+              for every \(r_0\). Each video shows 6&nbsp;ms before to 43&nbsp;ms after the turbulence step; the numbers in the captions
+              are means over frames 30&ndash;199.
+            </p>
+            <p>
+              The videos show why AR(3) + WFS is unstable. It goes unstable before the turbulence arrives, on photon noise alone.
+              The AR(p) controllers divide the WFS signal by the Pyramid optical gain measured with turbulence (0.09&ndash;0.45, lower
+              for smaller \(r_0\)). On a flat wavefront the true optical gain is close to 1, so the loop gain is several times too
+              high and the extrapolating AR(3) amplifies the noise (at 5&nbsp;cm AR(2) as well). Once the turbulence is on, the true
+              optical gain drops and most loops stabilize; on the 20&times;20 configuration at 15&ndash;16&nbsp;cm AR(3) + WFS never does.
+            </p>
+            <figure class="my-5">
+              <video class="method-video" autoplay loop muted playsinline controls preload="metadata">
+                <source src="./static/videos/results/cleaner-r0-16cm-dm10-pwfs10.mp4" type="video/mp4">
+              </video>
+              <figcaption class="figure-caption">
+                <strong>Figure 21.</strong> \(r_0\) = 16&nbsp;cm, 10&times;10 DM, 10&times;10 Pyramid, 60 modes. AR(3) + WFS stays stable before the step (15&nbsp;nm) and settles at 249&nbsp;nm, like AR(2). PO4AO 193.2&nbsp;nm (Strehl 0.12), tuned integrator 196.6&nbsp;nm.
+              </figcaption>
+            </figure>
+            <figure class="my-5">
+              <video class="method-video" autoplay loop muted playsinline controls preload="metadata">
+                <source src="./static/videos/results/cleaner-r0-12cm-dm10-pwfs10.mp4" type="video/mp4">
+              </video>
+              <figcaption class="figure-caption">
+                <strong>Figure 22.</strong> \(r_0\) = 12&nbsp;cm, 10&times;10 DM, 10&times;10 Pyramid, 60 modes. AR(3) + WFS starts to grow on noise before the step (about 140&nbsp;nm) and recovers once the turbulence is on (320&nbsp;nm). PO4AO 254.8&nbsp;nm, tuned integrator 258.9&nbsp;nm.
+              </figcaption>
+            </figure>
+            <figure class="my-5">
+              <video class="method-video" autoplay loop muted playsinline controls preload="metadata">
+                <source src="./static/videos/results/cleaner-r0-09cm-dm10-pwfs10.mp4" type="video/mp4">
+              </video>
+              <figcaption class="figure-caption">
+                <strong>Figure 23.</strong> \(r_0\) = 9&nbsp;cm, 10&times;10 DM, 10&times;10 Pyramid, 60 modes. AR(3) + WFS reaches about 650&nbsp;nm before the step, then settles at 406&nbsp;nm, like AR(2). PO4AO 328.3&nbsp;nm, tuned integrator 335.5&nbsp;nm.
+              </figcaption>
+            </figure>
+            <figure class="my-5">
+              <video class="method-video" autoplay loop muted playsinline controls preload="metadata">
+                <source src="./static/videos/results/cleaner-r0-05cm-dm10-pwfs10.mp4" type="video/mp4">
+              </video>
+              <figcaption class="figure-caption">
+                <strong>Figure 24.</strong> \(r_0\) = 5&nbsp;cm, 10&times;10 DM, 10&times;10 Pyramid, 60 modes. Before the step AR(3) + WFS reaches about 2&nbsp;&micro;m and AR(2) + WFS about 790&nbsp;nm; all AR(p) settle near 680&nbsp;nm. The tuned integrator (\(g\) = 3.5) is best at 589.3&nbsp;nm; PO4AO 660.5&nbsp;nm.
+              </figcaption>
+            </figure>
+            <figure class="my-5">
+              <video class="method-video" autoplay loop muted playsinline controls preload="metadata">
+                <source src="./static/videos/results/cleaner-r0-16cm-dm20-pwfs20.mp4" type="video/mp4">
+              </video>
+              <figcaption class="figure-caption">
+                <strong>Figure 25.</strong> \(r_0\) = 16&nbsp;cm, 20&times;20 DM, 20&times;20 Pyramid, 250 modes. AR(3) + WFS is unstable before the step (about 660&nbsp;nm) and does not recover (900&nbsp;nm over frames 30&ndash;199). PO4AO 99.9&nbsp;nm (Strehl 0.54), tuned integrator 108.0&nbsp;nm.
+              </figcaption>
+            </figure>
+            <figure class="my-5">
+              <video class="method-video" autoplay loop muted playsinline controls preload="metadata">
+                <source src="./static/videos/results/cleaner-r0-12cm-dm20-pwfs20.mp4" type="video/mp4">
+              </video>
+              <figcaption class="figure-caption">
+                <strong>Figure 26.</strong> \(r_0\) = 12&nbsp;cm, 20&times;20 DM, 20&times;20 Pyramid, 250 modes. AR(3) + WFS reaches about 570&nbsp;nm before the step and recovers to 200&nbsp;nm, like AR(2). PO4AO 132.7&nbsp;nm (Strehl 0.36), tuned integrator 146.9&nbsp;nm.
+              </figcaption>
+            </figure>
+            <figure class="my-5">
+              <video class="method-video" autoplay loop muted playsinline controls preload="metadata">
+                <source src="./static/videos/results/cleaner-r0-09cm-dm20-pwfs20.mp4" type="video/mp4">
+              </video>
+              <figcaption class="figure-caption">
+                <strong>Figure 27.</strong> \(r_0\) = 9&nbsp;cm, 20&times;20 DM, 20&times;20 Pyramid, 250 modes. AR(3) + WFS grows to about 170&nbsp;nm before the step, then settles at 378&nbsp;nm. PO4AO 179.7&nbsp;nm (Strehl 0.17), tuned integrator 205.2&nbsp;nm.
+              </figcaption>
+            </figure>
+            <figure class="my-5">
+              <video class="method-video" autoplay loop muted playsinline controls preload="metadata">
+                <source src="./static/videos/results/cleaner-r0-05cm-dm20-pwfs20.mp4" type="video/mp4">
+              </video>
+              <figcaption class="figure-caption">
+                <strong>Figure 28.</strong> \(r_0\) = 5&nbsp;cm, 20&times;20 DM, 20&times;20 Pyramid, 250 modes. Before the step AR(3) + WFS reaches about 920&nbsp;nm and AR(2) + WFS about 710&nbsp;nm; all AR(p) settle near 610&nbsp;nm. The tuned integrator (\(g\) = 2.6) is best at 407.2&nbsp;nm; PO4AO 446.7&nbsp;nm.
               </figcaption>
             </figure>
           </div>
