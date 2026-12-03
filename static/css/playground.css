@@ -80,7 +80,7 @@
 :root { --pg-cur: #257de0; }
 :root[data-theme="dark"] { --pg-cur: #338ced; }
 
-.pg-controls { display: grid; grid-template-columns: repeat(1, minmax(0, auto)); gap: 8px 22px; justify-content: start; margin-bottom: 12px; }
+.pg-controls { display: grid; grid-template-columns: repeat(2, minmax(0, auto)); gap: 8px 22px; justify-content: start; margin-bottom: 12px; }
 .pg-controls .sr-group { flex-direction: column; align-items: flex-start; gap: 4px; }
 .pg-controls .sr-group-label { font-weight: 600; color: var(--heading); }
 .pg-controls .pg-btns { display: inline-flex; flex-wrap: wrap; gap: 5px; }
@@ -97,6 +97,7 @@
 .pg-legend { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 0.78rem; color: var(--text); margin-bottom: 6px; }
 .pg-legend span { display: inline-flex; align-items: center; gap: 7px; }
 .pg-key-cur { width: 16px; border-top: 2px solid var(--pg-cur); display: inline-block; }
+.pg-key-orc { width: 16px; border-top: 2px solid var(--muted); display: inline-block; }
 .pg-key-prev { width: 16px; border-top: 2px dashed var(--muted); display: inline-block; }
 .pg-legend .pg-prev-txt { color: var(--muted); }
 

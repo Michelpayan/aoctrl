@@ -511,7 +511,7 @@
                     <li><a href="#ao-turbulence" title="Atmospheric Turbulence Model">Atmospheric Turbulence</a></li>
                     <li><a href="#ao-dm" title="Deformable Mirror Model">Deformable Mirror</a></li>
                     <li><a href="#ao-wfs" title="Wavefront Sensor Model">Wavefront Sensor</a></li>
-                    <li><a href="#ao-playground" title="Interactive: the oracle on the plant of the Results">Interactive: oracle</a></li>
+                    <li><a href="#ao-playground" title="Interactive: the oracle and an LQG controller on the plant of the Results">Interactive: oracle vs LQG</a></li>
                   </ul>
                 </li>
                 <li>
@@ -1049,30 +1049,36 @@
             </div>
 
             <!-- ---------- Interactive: the simulation with an ideal oracle ---------- -->
-            <h4 class="subsubsection-title" id="ao-playground">Interactive: the oracle on the plant of the Results</h4>
+            <h4 class="subsubsection-title" id="ao-playground">Interactive: the oracle and an LQG controller on the plant of the Results</h4>
             <p>
               The playground below runs the plant of the <a href="#res-cleaner">Results</a> tables: nine frozen-flow layers
               (effective wind 34&nbsp;m/s, \(L_0 = 30\)&nbsp;m), photon noise from a magnitude 8 star, a 10&times;10 DM and a
-              10&times;10 Pyramid WFS (60-mode reconstructor), corrected by the oracle with a delay of 1 frame: frame \(k\) is
-              corrected with the ideal fit of \(\varphi_{k-1}\) with every DM mode. The oracle reads the true turbulence, not the
-              sensor, so its error is the fitting error of the DM plus how much the turbulence changes in one frame; the Pyramid
-              camera shows what a real controller would measure. Only \(r_0\) can be changed.
+              10&times;10 Pyramid WFS (60-mode reconstructor), with a loop delay of 1 frame, and compares two controllers. The
+              <strong>oracle</strong> corrects frame \(k\) with the ideal fit of \(\varphi_{k-1}\) with every DM mode: it reads the
+              true turbulence, so its error is the fitting error of the DM plus how much the turbulence changes in one frame.
+              The <strong>LQG</strong> reads only the Pyramid: a linear dynamical model of the 60 controlled KL modes (identified by
+              subspace identification on training sequences), a steady-state Kalman filter on the pseudo-open-loop measurements
+              and an LQR with a command-rate penalty. It is the controller of the group's code
+              (<code>aoctrl</code>, <code>compare_ao_controllers_r3</code>), trained for each \(r_0\) on this plant and run on the same
+              turbulence as the oracle. Only \(r_0\) can be changed; the curves show both controllers, the images the one selected.
             </p>
             <figure class="my-5">
               <div class="pg-box" id="playground" data-src="./static/playground/">
                 <p class="sr-noscript">This interactive figure needs JavaScript.</p>
               </div>
               <figcaption class="figure-caption">
-                <strong>Interactive figure.</strong> The oracle with a 1-frame delay on the Results plant, for
-                r<sub>0</sub> = 8, 15 (the plant of the tables) and 20&nbsp;cm, precomputed with OOPAO: seed 101 (photon noise seed
-                108), turbulence on from frame 20, frames 14&ndash;63 (1&nbsp;ms per frame), as in the videos. Each panel keeps one
-                color scale for the three settings. The DM panels show the correction with the sign of the turbulence it cancels,
-                the camera image is normalized to a mean pixel of 1, and the star image is the long-exposure image since the
-                turbulence starts (logarithmic, &plusmn;20&nbsp;\(\lambda/D\)). The curves are those of the videos and fill up to
-                the current frame. Means over frames 30&ndash;63: with r<sub>0</sub> = 15&nbsp;cm the residual is 147.7&nbsp;nm
-                (Strehl 0.25), the DM fitting error 145.5&nbsp;nm and the error from the 1-frame delay 25.1&nbsp;nm; they add in
-                quadrature, so the fitting error dominates. With r<sub>0</sub> = 8&nbsp;cm the residual rises to 249.4&nbsp;nm
-                (Strehl 0.02), with r<sub>0</sub> = 20&nbsp;cm it drops to 116.2&nbsp;nm (Strehl 0.43).
+                <strong>Interactive figure.</strong> The oracle and the LQG with a 1-frame loop delay on the Results plant,
+                for r<sub>0</sub> = 8, 15 (the plant of the tables) and 20&nbsp;cm, precomputed with OOPAO: seed 101 (photon noise seed
+                108), turbulence on from frame 20, frames 14&ndash;63 (1&nbsp;ms per frame), as in the videos. Gray: oracle; blue: LQG.
+                Each panel keeps one color scale for every setting and both controllers. The DM panels show the correction with the
+                sign of the turbulence it cancels, the camera image is normalized to a mean pixel of 1, and the star image is the
+                long-exposure image since the turbulence starts (logarithmic, &plusmn;20&nbsp;\(\lambda/D\)). The curves fill up to the
+                current frame. Means over frames 30&ndash;63 (residual RMS, Strehl): r<sub>0</sub> = 15&nbsp;cm, oracle 147.7&nbsp;nm (0.25),
+                LQG 215.7&nbsp;nm (0.08); r<sub>0</sub> = 20&nbsp;cm, oracle 116.2&nbsp;nm (0.43), LQG 159.7&nbsp;nm (0.22); r<sub>0</sub> =
+                8&nbsp;cm, oracle 249.4&nbsp;nm (0.02), LQG 442.3&nbsp;nm (0.005). The DM fitting error is the same for both (145.5&nbsp;nm at
+                15&nbsp;cm); the rest of the LQG residual comes from what it estimates from the Pyramid (its error in the DM modes is
+                159&nbsp;nm at 15&nbsp;cm and 366&nbsp;nm at 8&nbsp;cm, where the Pyramid is far from linear). The LQG commands 60 KL modes; the
+                oracle uses every DM mode.
               </figcaption>
             </figure>
 

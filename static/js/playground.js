@@ -9,8 +9,9 @@
   var BASE = root.getAttribute('data-src') || './static/playground/';
   var BASE_FPS = 6, SPEEDS = [0.5, 1, 2];
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var GROUPS = [['r0', 'Turbulence r₀']];
+  var GROUPS = [['r0', 'Turbulence r₀'], ['ctrl', 'Images of']];       // 'ctrl' only when the LQG data exists
   var LABELS = {
+    ctrl: function (v) { return v === 'lqg' ? 'LQG (Kalman + LQR)' : 'Oracle (ideal)'; },
     r0: function (v) { return Math.round(v * 100) + ' cm' + (v <= 0.08 ? ' · strong' : v === 0.15 ? ' · as Results' : v >= 0.2 ? ' · weak' : ''); }
   };
   var METRIC = {
@@ -20,7 +21,7 @@
   };
 
   var D = null;
-  var sel = { r0: 0.15 };                     // default: the Results plant        // default: the oracle of the videos
+  var sel = { r0: 0.15, ctrl: 'oracle' };     // default: the Results plant, images of the oracle
   var st = { j: 0, playing: false, speed: 1, hover: null, autoplayed: false, visible: false, ready: false };
 
   // ------------------------------------------------------------------ helpers
@@ -32,9 +33,12 @@
   function rk(s) { return 'r' + Math.round(s.r0 * 100); }
   function tk(s) { return rk(s); }
   function ck(s) { return rk(s); }
-  function RUN(s) { return D.runs[rk(s)]; }
-  function desc(s) { return 'oracle (delay 1) · 9 layers, V₀ 34 m/s · r₀ ' + Math.round(s.r0 * 100) + ' cm · star mag 8 (photon noise)'; }
-  function same(a, b) { return a && b && a.r0 === b.r0; }
+  function hasLQG() { return !!(D && D.lqg); }
+  function ORC(s) { return D.runs[rk(s)]; }
+  function LQGR(s) { return hasLQG() ? D.lqg[rk(s)] : null; }
+  function RUN(s) { return s.ctrl === 'lqg' && hasLQG() ? LQGR(s) : ORC(s); }      // the controller of the image panels
+  function desc(s) { return '9 layers, V₀ 34 m/s · r₀ ' + Math.round(s.r0 * 100) + ' cm · star mag 8 (photon noise) · loop delay 1 frame'; }
+  function same(a, b) { return a && b && a.r0 === b.r0 && a.ctrl === b.ctrl; }
   function digits(m) { return m === 'strehl_psf' ? 2 : 0; }
   var SHORT = { residual_rms_nm: 'Residual RMS', strehl_psf: 'Strehl', prediction_error_nm: 'prediction error',
                 spatial_prediction_rmse_nm: 'spatial prediction RMSE', dm_fitting_error_nm: 'DM fitting error', command_max_nm: 'max actuator command' };
@@ -102,8 +106,10 @@
 
   var charts = el('div', 'sr-charts pg-charts');
   var legend = el('div', 'pg-legend');
-  var legCur = el('span'); legCur.appendChild(el('span', 'pg-key-cur')); var legCurTxt = el('span', null, ''); legCur.appendChild(legCurTxt);
-  legend.appendChild(legCur); charts.appendChild(legend);
+  var legOrc = el('span'); legOrc.appendChild(el('span', 'pg-key-orc')); legOrc.appendChild(el('span', null, 'Oracle (ideal fit of φ, delay 1)'));
+  var legLqg = el('span'); legLqg.appendChild(el('span', 'pg-key-cur')); legLqg.appendChild(el('span', null, 'LQG (LDS + Kalman + LQR, Pyramid)'));
+  var legCurTxt = el('span', 'pg-prev-txt', '');
+  legend.appendChild(legOrc); legend.appendChild(legLqg); legend.appendChild(legCurTxt); charts.appendChild(legend);
   var row = el('div', 'sr-chart-row');
   var CV = {};
   Object.keys(METRIC).forEach(function (m) {
@@ -124,7 +130,8 @@
       var key = g[0], box = el('div', 'sr-group'); box.setAttribute('role', 'group'); box.setAttribute('aria-label', g[1]);
       box.appendChild(el('span', 'sr-group-label', g[1]));
       var b = el('div', 'pg-btns'); btns[key] = {};
-      D.params[key].forEach(function (v) {
+      if (key === 'ctrl' && !hasLQG()) return;
+      (key === 'ctrl' ? ['oracle', 'lqg'] : D.params[key]).forEach(function (v) {
         var x = el('button', 'sr-btn', LABELS[key](v)); x.type = 'button';
         x.addEventListener('click', function () { var s = Object.assign({}, want || sel); s[key] = v; choose(s); });   // build on a pending choice, so quick clicks add up
         btns[key][v] = x; b.appendChild(x);
@@ -150,8 +157,9 @@
     return imgCache[url];
   }
   function urls(s) {
-    return { turb: BASE + 'turb_' + tk(s) + '.png', cam: BASE + 'cam_' + ck(s) + '.png', act: BASE + 'act_' + rk(s) + '.png',
-             dm: BASE + 'dm_' + rk(s) + '.png', res: BASE + 'res_' + rk(s) + '.png', psf: BASE + 'psf_' + rk(s) + '.png' };
+    var p = s.ctrl === 'lqg' && hasLQG() ? 'lqg_' : '';
+    return { turb: BASE + 'turb_' + tk(s) + '.png', cam: BASE + p + 'cam_' + ck(s) + '.png', act: BASE + p + 'act_' + rk(s) + '.png',
+             dm: BASE + p + 'dm_' + rk(s) + '.png', res: BASE + p + 'res_' + rk(s) + '.png', psf: BASE + p + 'psf_' + rk(s) + '.png' };
   }
 
   // ------------------------------------------------------------------ rendering
@@ -185,7 +193,7 @@
     var R = RUN(sel), u = urls(sel);
     Object.keys(P).forEach(function (key) { setSprite(P[key], u[key], j, cellSize(key)); });
     P.turb.val.textContent = on ? fmt(D.turb[tk(sel)].rms[j], 0) + ' nm RMS' : 'turbulence off';
-    P.cam.val.textContent = '~' + thousands(D.cams[ck(sel)].photons) + ' photons/frame';
+    P.cam.val.textContent = '~' + thousands(sel.ctrl === 'lqg' && hasLQG() ? R.photons : D.cams[ck(sel)].photons) + ' photons/frame';
     P.act.val.textContent = 'max ' + fmt(R.series.command_max_nm[j], 0) + ' nm';
     P.dm.val.textContent = fmt(R.dm_rms[j], 0) + ' nm RMS';
     P.res.val.textContent = fmt(R.res_rms[j], 0) + ' nm RMS';
@@ -199,8 +207,10 @@
       CV[m].now.textContent = txt;
       return SHORT[m] + ' ' + txt;
     });
-    var means = Object.keys(METRIC).map(function (m) { return SHORT[m] + ' ' + withUnit(m, R.mean_30_63[m], m === 'strehl_psf' ? 2 : m === 'command_max_nm' ? 0 : 1); });
-    readout.textContent = 'Frame ' + k + ' (' + signed(t) + ' ms): ' + parts.join(', ') + '. Means over frames 30–63: ' + means.join(', ') + '.';
+    function means(Rr) { return ['residual_rms_nm', 'strehl_psf'].map(function (m) { return SHORT[m] + ' ' + withUnit(m, Rr.mean_30_63[m], m === 'strehl_psf' ? 2 : 1); }).join(', '); }
+    var who = sel.ctrl === 'lqg' && hasLQG() ? 'LQG' : 'oracle';
+    readout.textContent = 'Frame ' + k + ' (' + signed(t) + ' ms), ' + who + ': ' + parts.join(', ') + '. Means over frames 30–63: oracle ' + means(ORC(sel)) +
+      (hasLQG() ? '; LQG ' + means(LQGR(sel)) : '') + '.';
     drawCharts();
   }
 
@@ -231,8 +241,8 @@
   function compact(v) { return v >= 10000 ? Math.round(v / 1000) + 'k' : String(+v.toFixed(2)); }
   function drawChart(m) {
     var cv = CV[m].cv; if (!st.ready || !cv.clientWidth) return;
-    var cur = RUN(sel).series[m], old = null;
-    var ctx = prep(cv), S = scalesFor(cv, m, cur, old);
+    var orc = ORC(sel).series[m], lq = hasLQG() ? LQGR(sel).series[m] : null;
+    var ctx = prep(cv), S = scalesFor(cv, m, orc, lq);
     var ink = cssVar('--muted'), line = cssVar('--border'), text = cssVar('--text'), surf = cssVar('--bg'), col = cssVar('--pg-cur');
     ctx.font = '10.5px ' + getComputedStyle(document.body).fontFamily; ctx.lineWidth = 1;
     ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
@@ -250,13 +260,17 @@
       ctx.beginPath(); vals.forEach(function (v, i) { var px = S.X(S.ts[i]), py = S.Y(Math.min(v, S.top)); if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); });
       ctx.stroke(); ctx.restore();
     }
-    series(cur.slice(0, st.j + 1), col, [], 2);                       // the curve fills up to the current frame, as in the videos
+    // the curves fill up to the current frame, as in the videos: oracle (reference) muted, LQG in the series color
+    var lines = lq ? [[orc, ink, 1.75], [lq, col, 2]] : [[orc, col, 2]];
+    lines.forEach(function (l) { series(l[0].slice(0, st.j + 1), l[1], [], l[2]); });
     function vline(i, a) { var x = Math.round(S.X(S.ts[i])) + 0.5; ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = text; ctx.beginPath(); ctx.moveTo(x, GEOM.t); ctx.lineTo(x, S.h - GEOM.b); ctx.stroke(); ctx.restore(); }
     if (st.hover != null && st.hover !== st.j) vline(st.hover, 0.3);
     vline(st.j, 0.7);
-    var x = S.X(S.ts[st.j]), y = S.Y(Math.min(cur[st.j], S.top));
-    ctx.beginPath(); ctx.arc(x, y, 6, 0, 2 * Math.PI); ctx.fillStyle = surf; ctx.fill();
-    ctx.beginPath(); ctx.arc(x, y, 4, 0, 2 * Math.PI); ctx.fillStyle = col; ctx.fill();
+    lines.forEach(function (l) {
+      var x = S.X(S.ts[st.j]), y = S.Y(Math.min(l[0][st.j], S.top));
+      ctx.beginPath(); ctx.arc(x, y, 5.5, 0, 2 * Math.PI); ctx.fillStyle = surf; ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, 3.5, 0, 2 * Math.PI); ctx.fillStyle = l[1]; ctx.fill();
+    });
   }
   function drawCharts() { Object.keys(METRIC).forEach(drawChart); }
 
@@ -269,8 +283,12 @@
     tip.textContent = '';
     var k = D.frames[j], unit = METRIC[m][1] ? ' ' + METRIC[m][1] : '';
     tip.appendChild(el('div', 'sr-tip-head', METRIC[m][0] + ' · frame ' + k + ' · t = ' + signed(k - D.k_on) + ' ms'));
-    var r1 = el('div', 'sr-tip-row'); r1.appendChild(el('span', 'pg-key-cur')); r1.appendChild(el('b', null, fmt(RUN(sel).series[m][j], digits(m)) + unit));
-    r1.appendChild(el('span', null, 'oracle')); tip.appendChild(r1);
+    function row(key, R, name) {
+      var rr = el('div', 'sr-tip-row'); rr.appendChild(el('span', key)); rr.appendChild(el('b', null, fmt(R.series[m][j], digits(m)) + unit));
+      rr.appendChild(el('span', null, name)); tip.appendChild(rr);
+    }
+    row(hasLQG() ? 'pg-key-orc' : 'pg-key-cur', ORC(sel), 'oracle');
+    if (hasLQG()) row('pg-key-cur', LQGR(sel), 'LQG');
     tip.style.display = 'block';
     var host = charts.getBoundingClientRect(), x = evt.clientX - host.left + 14, y = evt.clientY - host.top + 10;
     if (x + tip.offsetWidth > host.width) x = evt.clientX - host.left - tip.offsetWidth - 14;
@@ -295,6 +313,7 @@
     path.setAttribute('d', st.playing ? 'M2 1h3.5v12H2zM8.5 1H12v12H8.5z' : 'M3 1l10 6-10 6z');
     svg.appendChild(path); toggle.appendChild(svg); toggle.setAttribute('aria-label', st.playing ? 'Pause' : 'Play');
     legCurTxt.textContent = D ? desc(sel) : '';
+    legLqg.style.display = hasLQG() ? '' : 'none';
   }
   function setFrame(j) { st.j = j; renderFrame(); }
   var pending = 0, want = null;                                 // want: the selection being loaded
