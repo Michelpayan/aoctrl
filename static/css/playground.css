@@ -80,7 +80,7 @@
 :root { --pg-cur: #257de0; }
 :root[data-theme="dark"] { --pg-cur: #338ced; }
 
-.pg-controls { display: grid; grid-template-columns: repeat(5, minmax(0, auto)); gap: 8px 22px; justify-content: start; margin-bottom: 12px; }
+.pg-controls { display: grid; grid-template-columns: repeat(1, minmax(0, auto)); gap: 8px 22px; justify-content: start; margin-bottom: 12px; }
 .pg-controls .sr-group { flex-direction: column; align-items: flex-start; gap: 4px; }
 .pg-controls .sr-group-label { font-weight: 600; color: var(--heading); }
 .pg-controls .pg-btns { display: inline-flex; flex-wrap: wrap; gap: 5px; }

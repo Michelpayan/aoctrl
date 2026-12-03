@@ -1,5 +1,5 @@
-/* Oracle playground (Method, Interactive figure): the base system (10x10 DM, 10x10 Pyramid) corrected by the oracle,
-   under a grid of settings precomputed with OOPAO (po4ao_oopao/export_playground.py -> static/playground/).
+/* Oracle playground (Method, Interactive figure): the plant of the Results tables (9 layers, photon noise, 10x10 DM,
+   10x10 Pyramid) corrected by the oracle with a 1-frame delay, for three r0, under a grid of settings precomputed with OOPAO (po4ao_oopao/export_playground.py -> static/playground/).
    Works from file:// too: data.js is a script and the frames are background sprites (no fetch, no pixel reads). */
 (function () {
   'use strict';
@@ -9,13 +9,9 @@
   var BASE = root.getAttribute('data-src') || './static/playground/';
   var BASE_FPS = 6, SPEEDS = [0.5, 1, 2];
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var GROUPS = [['ctrl', 'Controller'], ['r0', 'Turbulence r₀'], ['wind', 'Wind speed'], ['noise', 'Star (photon noise)'], ['delay', 'Oracle delay']];
+  var GROUPS = [['r0', 'Turbulence r₀']];
   var LABELS = {
-    ctrl: function (v) { return v === 'int' ? 'Integrator (tuned gain)' : 'Oracle (ideal)'; },
-    r0: function (v) { return Math.round(v * 100) + ' cm' + (v <= 0.08 ? ' · strong' : v >= 0.25 ? ' · calm' : ''); },
-    wind: function (v) { return v + ' m/s'; },
-    noise: function (v) { return v ? 'mag ' + v : 'no noise'; },
-    delay: function (v) { return v + (v === 1 ? ' frame' : ' frames'); }
+    r0: function (v) { return Math.round(v * 100) + ' cm' + (v <= 0.08 ? ' · strong' : v === 0.15 ? ' · as Results' : v >= 0.2 ? ' · weak' : ''); }
   };
   var METRIC = {
     residual_rms_nm: ['Residual RMS', 'nm'], strehl_psf: ['Strehl', ''],
@@ -24,8 +20,7 @@
   };
 
   var D = null;
-  var sel = { ctrl: 'oracle', r0: 0.15, wind: 10, noise: 0, delay: 0 };        // default: the oracle of the videos
-  var prev = null;
+  var sel = { r0: 0.15 };                     // default: the Results plant        // default: the oracle of the videos
   var st = { j: 0, playing: false, speed: 1, hover: null, autoplayed: false, visible: false, ready: false };
 
   // ------------------------------------------------------------------ helpers
@@ -34,14 +29,12 @@
   function fmt(v, d) { return (v == null || !isFinite(v)) ? '–' : v.toFixed(d); }
   function signed(t) { return (t > 0 ? '+' : t < 0 ? '−' : '') + Math.abs(t); }
   function thousands(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
-  function rk(s) { return 'r' + Math.round(s.r0 * 100) + '_w' + Math.round(s.wind) + '_d' + s.delay; }
-  function tk(s) { return 'r' + Math.round(s.r0 * 100) + '_w' + Math.round(s.wind); }
-  function ck(s) { return rk(s) + '_n' + s.noise; }
-  function isInt(s) { return s.ctrl === 'int'; }
-  function RUN(s) { return isInt(s) ? D.int[ck(s)] : D.runs[rk(s)]; }    // the oracle does not read the sensor: no noise key
-  function ctrlName(s) { return isInt(s) ? 'integrator g = ' + RUN(s).gain.toFixed(1) : 'oracle'; }
-  function desc(s) { return ctrlName(s) + ' · r₀ ' + Math.round(s.r0 * 100) + ' cm · ' + s.wind + ' m/s · ' + LABELS.noise(s.noise) + ' · delay ' + s.delay; }
-  function same(a, b) { return a && b && a.ctrl === b.ctrl && a.r0 === b.r0 && a.wind === b.wind && a.noise === b.noise && a.delay === b.delay; }
+  function rk(s) { return 'r' + Math.round(s.r0 * 100); }
+  function tk(s) { return rk(s); }
+  function ck(s) { return rk(s); }
+  function RUN(s) { return D.runs[rk(s)]; }
+  function desc(s) { return 'oracle (delay 1) · 9 layers, V₀ 34 m/s · r₀ ' + Math.round(s.r0 * 100) + ' cm · star mag 8 (photon noise)'; }
+  function same(a, b) { return a && b && a.r0 === b.r0; }
   function digits(m) { return m === 'strehl_psf' ? 2 : 0; }
   var SHORT = { residual_rms_nm: 'Residual RMS', strehl_psf: 'Strehl', prediction_error_nm: 'prediction error',
                 spatial_prediction_rmse_nm: 'spatial prediction RMSE', dm_fitting_error_nm: 'DM fitting error', command_max_nm: 'max actuator command' };
@@ -110,8 +103,7 @@
   var charts = el('div', 'sr-charts pg-charts');
   var legend = el('div', 'pg-legend');
   var legCur = el('span'); legCur.appendChild(el('span', 'pg-key-cur')); var legCurTxt = el('span', null, ''); legCur.appendChild(legCurTxt);
-  var legPrev = el('span'); legPrev.appendChild(el('span', 'pg-key-prev')); var legPrevTxt = el('span', 'pg-prev-txt', ''); legPrev.appendChild(legPrevTxt);
-  legend.appendChild(legCur); legend.appendChild(legPrev); charts.appendChild(legend);
+  legend.appendChild(legCur); charts.appendChild(legend);
   var row = el('div', 'sr-chart-row');
   var CV = {};
   Object.keys(METRIC).forEach(function (m) {
@@ -132,7 +124,7 @@
       var key = g[0], box = el('div', 'sr-group'); box.setAttribute('role', 'group'); box.setAttribute('aria-label', g[1]);
       box.appendChild(el('span', 'sr-group-label', g[1]));
       var b = el('div', 'pg-btns'); btns[key] = {};
-      (key === 'ctrl' ? (D.int ? ['oracle', 'int'] : ['oracle']) : D.params[key]).forEach(function (v) {
+      D.params[key].forEach(function (v) {
         var x = el('button', 'sr-btn', LABELS[key](v)); x.type = 'button';
         x.addEventListener('click', function () { var s = Object.assign({}, want || sel); s[key] = v; choose(s); });   // build on a pending choice, so quick clicks add up
         btns[key][v] = x; b.appendChild(x);
@@ -158,8 +150,6 @@
     return imgCache[url];
   }
   function urls(s) {
-    if (isInt(s)) return { turb: BASE + 'turb_' + tk(s) + '.png', cam: BASE + 'icam_' + ck(s) + '.png', act: BASE + 'iact_' + ck(s) + '.png',
-                           dm: BASE + 'idm_' + ck(s) + '.png', res: BASE + 'ires_' + ck(s) + '.png', psf: BASE + 'ipsf_' + ck(s) + '.png' };
     return { turb: BASE + 'turb_' + tk(s) + '.png', cam: BASE + 'cam_' + ck(s) + '.png', act: BASE + 'act_' + rk(s) + '.png',
              dm: BASE + 'dm_' + rk(s) + '.png', res: BASE + 'res_' + rk(s) + '.png', psf: BASE + 'psf_' + rk(s) + '.png' };
   }
@@ -195,7 +185,7 @@
     var R = RUN(sel), u = urls(sel);
     Object.keys(P).forEach(function (key) { setSprite(P[key], u[key], j, cellSize(key)); });
     P.turb.val.textContent = on ? fmt(D.turb[tk(sel)].rms[j], 0) + ' nm RMS' : 'turbulence off';
-    P.cam.val.textContent = '~' + thousands(isInt(sel) ? R.photons : D.cams[ck(sel)].photons) + ' photons/frame';
+    P.cam.val.textContent = '~' + thousands(D.cams[ck(sel)].photons) + ' photons/frame';
     P.act.val.textContent = 'max ' + fmt(R.series.command_max_nm[j], 0) + ' nm';
     P.dm.val.textContent = fmt(R.dm_rms[j], 0) + ' nm RMS';
     P.res.val.textContent = fmt(R.res_rms[j], 0) + ' nm RMS';
@@ -214,7 +204,7 @@
     drawCharts();
   }
 
-  // ------------------------------------------------------------------ charts (one metric each: current setting + previous one)
+  // ------------------------------------------------------------------ charts (one metric each, drawn up to the current frame)
   var GEOM = { l: 42, r: 8, t: 8, b: 20 };
   function niceStep(span, n) {
     var raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p;
@@ -241,7 +231,7 @@
   function compact(v) { return v >= 10000 ? Math.round(v / 1000) + 'k' : String(+v.toFixed(2)); }
   function drawChart(m) {
     var cv = CV[m].cv; if (!st.ready || !cv.clientWidth) return;
-    var cur = RUN(sel).series[m], old = prev ? RUN(prev).series[m] : null;
+    var cur = RUN(sel).series[m], old = null;
     var ctx = prep(cv), S = scalesFor(cv, m, cur, old);
     var ink = cssVar('--muted'), line = cssVar('--border'), text = cssVar('--text'), surf = cssVar('--bg'), col = cssVar('--pg-cur');
     ctx.font = '10.5px ' + getComputedStyle(document.body).fontFamily; ctx.lineWidth = 1;
@@ -260,8 +250,7 @@
       ctx.beginPath(); vals.forEach(function (v, i) { var px = S.X(S.ts[i]), py = S.Y(Math.min(v, S.top)); if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); });
       ctx.stroke(); ctx.restore();
     }
-    if (old) series(old, ink, [4, 3], 1.5);
-    series(cur, col, [], 2);
+    series(cur.slice(0, st.j + 1), col, [], 2);                       // the curve fills up to the current frame, as in the videos
     function vline(i, a) { var x = Math.round(S.X(S.ts[i])) + 0.5; ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = text; ctx.beginPath(); ctx.moveTo(x, GEOM.t); ctx.lineTo(x, S.h - GEOM.b); ctx.stroke(); ctx.restore(); }
     if (st.hover != null && st.hover !== st.j) vline(st.hover, 0.3);
     vline(st.j, 0.7);
@@ -281,11 +270,7 @@
     var k = D.frames[j], unit = METRIC[m][1] ? ' ' + METRIC[m][1] : '';
     tip.appendChild(el('div', 'sr-tip-head', METRIC[m][0] + ' · frame ' + k + ' · t = ' + signed(k - D.k_on) + ' ms'));
     var r1 = el('div', 'sr-tip-row'); r1.appendChild(el('span', 'pg-key-cur')); r1.appendChild(el('b', null, fmt(RUN(sel).series[m][j], digits(m)) + unit));
-    r1.appendChild(el('span', null, 'current')); tip.appendChild(r1);
-    if (prev) {
-      var r2 = el('div', 'sr-tip-row'); r2.appendChild(el('span', 'pg-key-prev')); r2.appendChild(el('b', null, fmt(RUN(prev).series[m][j], digits(m)) + unit));
-      r2.appendChild(el('span', null, 'previous')); tip.appendChild(r2);
-    }
+    r1.appendChild(el('span', null, 'oracle')); tip.appendChild(r1);
     tip.style.display = 'block';
     var host = charts.getBoundingClientRect(), x = evt.clientX - host.left + 14, y = evt.clientY - host.top + 10;
     if (x + tip.offsetWidth > host.width) x = evt.clientX - host.left - tip.offsetWidth - 14;
@@ -309,9 +294,7 @@
     var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     path.setAttribute('d', st.playing ? 'M2 1h3.5v12H2zM8.5 1H12v12H8.5z' : 'M3 1l10 6-10 6z');
     svg.appendChild(path); toggle.appendChild(svg); toggle.setAttribute('aria-label', st.playing ? 'Pause' : 'Play');
-    legCurTxt.textContent = 'current: ' + (D ? desc(sel) : '');
-    legPrev.style.display = prev ? '' : 'none';
-    if (prev && D) legPrevTxt.textContent = 'previous: ' + desc(prev);
+    legCurTxt.textContent = D ? desc(sel) : '';
   }
   function setFrame(j) { st.j = j; renderFrame(); }
   var pending = 0, want = null;                                 // want: the selection being loaded
@@ -323,7 +306,6 @@
     Promise.all(Object.keys(u).map(function (k) { return loadImg(u[k]); })).then(function () {
       if (ticket !== pending) return;
       want = null;
-      if (st.ready && !same(s, sel)) prev = Object.assign({}, sel);
       sel = s; st.ready = true;
       root.classList.remove('is-loading'); loading.style.display = 'none';
       syncButtons(); renderFrame(); maybeAutoplay();

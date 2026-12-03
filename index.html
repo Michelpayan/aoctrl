@@ -511,7 +511,7 @@
                     <li><a href="#ao-turbulence" title="Atmospheric Turbulence Model">Atmospheric Turbulence</a></li>
                     <li><a href="#ao-dm" title="Deformable Mirror Model">Deformable Mirror</a></li>
                     <li><a href="#ao-wfs" title="Wavefront Sensor Model">Wavefront Sensor</a></li>
-                    <li><a href="#ao-playground" title="Interactive: the oracle and a tuned integrator">Interactive: oracle vs integrator</a></li>
+                    <li><a href="#ao-playground" title="Interactive: the oracle on the plant of the Results">Interactive: oracle</a></li>
                   </ul>
                 </li>
                 <li>
@@ -1049,41 +1049,30 @@
             </div>
 
             <!-- ---------- Interactive: the simulation with an ideal oracle ---------- -->
-            <h4 class="subsubsection-title" id="ao-playground">Interactive: the oracle and a tuned integrator</h4>
+            <h4 class="subsubsection-title" id="ao-playground">Interactive: the oracle on the plant of the Results</h4>
             <p>
-              The playground below runs the simulation of this section (10&times;10 DM, 10&times;10 Pyramid WFS, one layer)
-              under different settings, with two controllers. The <strong>oracle</strong> takes, at each frame, the ideal fit of
-              the turbulence with every DM mode. It reads the true turbulence, not the sensor, so its error is the fitting error
-              of the DM plus, with a delay, how much the turbulence changes during the delay; photon noise only changes the
-              camera image. The <strong>integrator</strong> is the controller of D5&ndash;D6, \(\mathbf{u} \leftarrow \mathbf{u} - g\,R\,\mathbf{y}\),
-              which reads the Pyramid (60-mode reconstructor): noise, \(r_0\) (the Pyramid optical gain) and wind all change its
-              result. Its gain \(g\) is tuned for every setting. Switch the controller to compare: the previous one stays as a
-              dashed curve.
+              The playground below runs the plant of the <a href="#res-cleaner">Results</a> tables: nine frozen-flow layers
+              (effective wind 34&nbsp;m/s, \(L_0 = 30\)&nbsp;m), photon noise from a magnitude 8 star, a 10&times;10 DM and a
+              10&times;10 Pyramid WFS (60-mode reconstructor), corrected by the oracle with a delay of 1 frame: frame \(k\) is
+              corrected with the ideal fit of \(\varphi_{k-1}\) with every DM mode. The oracle reads the true turbulence, not the
+              sensor, so its error is the fitting error of the DM plus how much the turbulence changes in one frame; the Pyramid
+              camera shows what a real controller would measure. Only \(r_0\) can be changed.
             </p>
             <figure class="my-5">
               <div class="pg-box" id="playground" data-src="./static/playground/">
                 <p class="sr-noscript">This interactive figure needs JavaScript.</p>
               </div>
               <figcaption class="figure-caption">
-                <strong>Interactive figure.</strong> The oracle and the integrator on the base system for 81 settings
-                precomputed with OOPAO (r<sub>0</sub> &times; wind speed &times; star magnitude &times; delay, three values each):
-                seed 101, turbulence on from frame 20, frames 14&ndash;63 (1&nbsp;ms per frame). With a delay \(d\), the correction
-                applied at frame \(k\) uses data up to frame \(k-d\): the fit of \(\varphi_{k-d}\) for the oracle, the Pyramid
-                measurements up to frame \(k-d\) for the integrator (\(d = 2\) is the loop delay of D5&ndash;D6; \(d = 0\) is ideal
-                and not realizable for the integrator). The integrator gain is tuned for every setting on three other screens
-                (seeds 31&ndash;33, the gain with the lowest mean residual over frames 30&ndash;63 among 0.2&ndash;3.5) and is shown in
-                the legend. Each panel keeps one color scale for every setting and both controllers, so they compare directly. The DM
-                panels show the correction with the sign of the turbulence it cancels, the camera image is normalized to a mean
-                pixel of 1, and the star image is the long-exposure image since the turbulence starts (logarithmic,
-                &plusmn;20&nbsp;\(\lambda/D\)). The metrics are those of the videos; the dashed curve is the previous selection.
-                Things to try (means over frames 30&ndash;63):
-                <em>(i)</em> r<sub>0</sub> = 15&nbsp;cm, 10&nbsp;m/s, delay 2: the oracle reaches 141&nbsp;nm, the integrator 193&nbsp;nm
-                (\(g\) = 0.8, Strehl 0.13), as in D5; the gap is the sensing error of the 60-mode Pyramid reconstruction.
-                <em>(ii)</em> r<sub>0</sub> = 8&nbsp;cm: the oracle's fitting error rises from 140 to 238&nbsp;nm, the integrator reaches
-                344&nbsp;nm and its tuned gain rises to 1.5, because the Pyramid optical gain drops in strong turbulence.
-                <em>(iii)</em> 30&nbsp;m/s, delay 2: a fainter star (magnitude 13, about 2,300 photons per frame instead of 232,000)
-                raises the integrator from 199 to 220&nbsp;nm (its gain drops from 1.2 to 1.0), while the oracle does not change.
-                With r<sub>0</sub> = 25&nbsp;cm the oracle drops to 92&nbsp;nm (Strehl 0.59).
+                <strong>Interactive figure.</strong> The oracle with a 1-frame delay on the Results plant, for
+                r<sub>0</sub> = 8, 15 (the plant of the tables) and 20&nbsp;cm, precomputed with OOPAO: seed 101 (photon noise seed
+                108), turbulence on from frame 20, frames 14&ndash;63 (1&nbsp;ms per frame), as in the videos. Each panel keeps one
+                color scale for the three settings. The DM panels show the correction with the sign of the turbulence it cancels,
+                the camera image is normalized to a mean pixel of 1, and the star image is the long-exposure image since the
+                turbulence starts (logarithmic, &plusmn;20&nbsp;\(\lambda/D\)). The curves are those of the videos and fill up to
+                the current frame. Means over frames 30&ndash;63: with r<sub>0</sub> = 15&nbsp;cm the residual is 147.7&nbsp;nm
+                (Strehl 0.25), the DM fitting error 145.5&nbsp;nm and the error from the 1-frame delay 25.1&nbsp;nm; they add in
+                quadrature, so the fitting error dominates. With r<sub>0</sub> = 8&nbsp;cm the residual rises to 249.4&nbsp;nm
+                (Strehl 0.02), with r<sub>0</sub> = 20&nbsp;cm it drops to 116.2&nbsp;nm (Strehl 0.43).
               </figcaption>
             </figure>
 
